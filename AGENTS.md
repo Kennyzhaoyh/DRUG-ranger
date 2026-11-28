@@ -1,10 +1,10 @@
-# liulab-newpkg
+# DRUG-ranger
 
 > **Replace this file.** This is the template's generic copy: it says how *any* Liu Lab repo
 > works, not what *this* one does. Run `/init`, then delete this line.
 
 One paragraph: what this package is for, who uses it, and the one thing that is easy to get
-wrong. Distribution name **`liulab-newpkg`**, import name **`newpkg`**.
+wrong. Distribution name **`DRUG-ranger`**, import name **`drug_ranger`**.
 
 ## Restraint
 
@@ -36,7 +36,7 @@ misfires, is as much a contribution as adding one.
 ## Layout
 
 ```text
-src/newpkg/       the package — rename this directory first
+src/drug_ranger/       the package — rename this directory first
 tests/            pytest, mirroring src/
 conftest.py       the suite budget, the timeout warning and the slow lane
 docs/             the published site; docs/adr/ and docs/agents/ are agent-facing

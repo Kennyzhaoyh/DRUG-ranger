@@ -1,8 +1,8 @@
 # ============================== project ==============================
 
 [project]
-name = "liulab-newpkg"
-description = "One line: what this repo is for. `init-repo` rewrites this."
+name = "DRUG-ranger"
+description = "A Python package for building DRUG-seq workflows."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.13"
@@ -10,7 +10,6 @@ authors = [{ name = "Liu Lab" }]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.13",
@@ -20,8 +19,12 @@ classifiers = [
 dynamic = ["version"]
 dependencies = ["typer>=0.12"]
 
+[project.urls]
+Repository = "https://github.com/Kennyzhaoyh/DRUG-ranger"
+Issues = "https://github.com/Kennyzhaoyh/DRUG-ranger/issues"
+
 [project.scripts]
-newpkg = "newpkg.cli:app"
+drug_ranger = "drug_ranger.cli:app"
 
 # ============================== build ==============================
 
@@ -34,7 +37,7 @@ build-backend = "hatchling.build"
 source = "vcs"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/newpkg"]
+packages = ["src/drug_ranger"]
 
 # ============================== pixi ==============================
 
@@ -43,7 +46,7 @@ channels = ["conda-forge"]
 platforms = ["osx-arm64", "linux-64"]
 
 [tool.pixi.pypi-dependencies]
-liulab-newpkg = { path = ".", editable = true }
+DRUG-ranger = { path = ".", editable = true }
 
 # The interpreter. `requires-python` is the floor, and conformance holds every other Python
 # version this repo declares to it.
@@ -75,13 +78,9 @@ mkdocstrings-python = ">=2.0.7,<3"
 
 # On the feature, so these resolve in the `docs` environment with no `-e` flag.
 # `serve` ignores `--strict` and says so, hence its absence.
-#
-# `-f mkdocs.template.yml` is TEMPLATE-ONLY. That file inherits `mkdocs.yml` and overrides the
-# identity keys, so this repo's site is named for itself while the shipped config keeps the
-# placeholder. `init-repo` deletes the file and takes the flag off both lines below.
 [tool.pixi.feature.docs.tasks]
-docs = "zensical serve -f mkdocs.template.yml"
-docs-build = "zensical build -f mkdocs.template.yml --clean --strict"
+docs = "zensical serve"
+docs-build = "zensical build --clean --strict"
 
 # `default` takes `test` so pyright can resolve pytest, and not `docs`, so `pixi run check`
 # never installs the site builder.
@@ -112,11 +111,6 @@ check-static = "bash scripts/check.sh lint fmt-check typecheck vale markdownlint
 # it, so pytest's time limits never share the machine with the static steps. pixi's task shell
 # has `$?` but no arithmetic.
 check = "pixi run check-static; static=$?; pixi run test && exit $static"
-# init-repo:begin dogfood
-# Markers read by `scripts/init_repo.py`, which deletes this block and its twin in ci.yml.
-# Template-only, and not a step of `check`: it installs three environments and takes minutes.
-dogfood = "python scripts/dogfood.py"
-# init-repo:end dogfood
 
 # ============================== ruff ==============================
 

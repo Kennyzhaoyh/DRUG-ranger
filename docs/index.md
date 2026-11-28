@@ -1,29 +1,25 @@
-# liulab-newpkg
+# DRUG-ranger
 
-<!-- init-repo:begin template-docs -->
-This is the Liu Lab repo template with its placeholder package still in place. The package
-is called `liulab-newpkg` and imports as `newpkg`. What the template ships, and how to make a
-repo from it, is on [The template](template/index.md).
-<!-- init-repo:end template-docs -->
+A Python package for building DRUG-seq workflows.
 
-One line: what this repo is for. `init-repo` rewrites this page.
+The current package has a sample command for testing the install. Read processing and
+counts by well are planned.
 
 ## Install it
 
-The repo uses [pixi](https://pixi.sh) and nothing else. No pip, no conda, no uv. Clone the
-repo, then:
+Clone the repo and install its development environment with [Pixi](https://pixi.sh).
 
 ```bash
-pixi install
+pixi install --locked
 ```
 
 That reads `pyproject.toml` and builds the environment from the lock file, so you get the
 same versions the tests ran on.
 
-## Use it
+## Test the install
 
 ```python
-from newpkg import greet
+from drug_ranger import greet
 
 print(greet("lab"))
 ```
@@ -31,7 +27,7 @@ print(greet("lab"))
 The same thing from a shell:
 
 ```bash
-pixi run newpkg greet lab
+pixi run drug_ranger greet lab
 ```
 
 The [API reference](api.md) has the full list, built from the docstrings in `src/`.
@@ -57,7 +53,7 @@ pixi run docs-build
 
 | Path | What it holds |
 | --- | --- |
-| `src/newpkg/` | the package |
+| `src/drug_ranger/` | the package |
 | `tests/` | the tests |
 | `docs/` | this site |
 | `scripts/check.sh` | the gate every commit has to pass |
