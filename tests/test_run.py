@@ -3,10 +3,13 @@
 import gzip
 import hashlib
 import random
+import re
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
+from drug_ranger import __version__
 from drug_ranger.cli import app
 
 COMPLEMENT = str.maketrans("ACGT", "TGCA")
@@ -88,11 +91,40 @@ def write_run(folder: Path, genome: str) -> None:
     (folder / "md5.txt").write_text(sums)
 
 
-def test_two_plates_run_to_the_expected_count_matrix(tmp_path: Path) -> None:
+@pytest.fixture(scope="module")
+def built(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A synthetic run, run once from its FASTA and GTF, so its run builds the index."""
+    folder = tmp_path_factory.mktemp("built")
     genome = "".join(random.Random(1).choices("ACGT", k=3000))
-    write_run(tmp_path, genome)
+    write_run(folder, genome)
+    result = CliRunner().invoke(app, ["run", str(folder / "config.yaml"), "--cores", "2"])
+    assert result.exit_code == 0, result.output
+    return folder
+
+
+def test_two_plates_run_to_the_expected_count_matrix(built: Path) -> None:
+    assert (built / "out" / "counts.tsv").read_text() == EXPECTED
+
+
+def test_an_existing_index_is_reused_and_recorded(built: Path, tmp_path: Path) -> None:
+    index = built / "out" / "work" / "index"
+    before = {path: path.stat().st_mtime_ns for path in index.rglob("*")}
+    config = f"output: out\nmd5: {built / 'md5.txt'}\nbarcodes: {built / 'barcodes.tsv'}\n"
+    config += f"reference:\n  gtf: {built / 'genes.gtf'}\n  index: {index}\nplates:\n"
+    for plate in PLATES:
+        config += f"  - label: {plate}\n"
+        for read in ("read1", "read2"):
+            config += f"    {read}: {built / f'{plate}_{read}.fastq.gz'}\n"
+    (tmp_path / "config.yaml").write_text(config)
 
     result = CliRunner().invoke(app, ["run", str(tmp_path / "config.yaml"), "--cores", "2"])
 
     assert result.exit_code == 0, result.output
-    assert (tmp_path / "out" / "counts.tsv").read_text() == EXPECTED
+    # No FASTA was given, so no index could be built, and the given one is untouched.
+    assert {path: path.stat().st_mtime_ns for path in index.rglob("*")} == before
+    out = tmp_path / "out"
+    assert (out / "counts.tsv").read_text() == (built / "out" / "counts.tsv").read_text()
+    assert (out / "provenance" / "config.yaml").read_text() == config
+    versions = (out / "provenance" / "versions.tsv").read_text()
+    assert f"DRUG-ranger\t{__version__}\n" in versions
+    assert re.search(r"^STAR\t2\.\d+\.\w+$", versions, re.MULTILINE), versions
