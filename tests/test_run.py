@@ -1,11 +1,15 @@
 """`drug_ranger run` from raw FASTQ to a count matrix, on synthetic plates with a known answer."""
 
 import gzip
+import hashlib
 import random
+import re
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
+from drug_ranger import __version__
 from drug_ranger.cli import app
 
 COMPLEMENT = str.maketrans("ACGT", "TGCA")
@@ -95,8 +99,9 @@ def write_run(folder: Path, genome: str) -> None:
             name = f"@read{len(read1[plate])}"
             read1[plate].append(f"{name}\n{READ_BARCODES[barcode]}{umi}{'T' * 30}\n+\n{'I' * 50}\n")
             read2[plate].append(f"{name}\n{TAIL}{transcript}\n+\n{'I' * (10 + INSERT)}\n")
-    config = "output: out\nbarcodes: barcodes.tsv\n"
+    config = "output: out\nmd5: md5.txt\nbarcodes: barcodes.tsv\n"
     config += "reference:\n  fasta: genome.fa\n  gtf: genes.gtf\nplates:\n"
+    sums = ""
     for plate in PLATES:
         config += f"  - label: {plate}\n"
         for read, reads in [("read1", read1), ("read2", read2)]:
@@ -104,16 +109,47 @@ def write_run(folder: Path, genome: str) -> None:
             with gzip.open(folder / name, "wt") as fastq:
                 fastq.write("".join(reads[plate]))
             config += f"    {read}: {name}\n"
+            sums += f"{hashlib.md5((folder / name).read_bytes()).hexdigest()}  {name}\n"
     (folder / "config.yaml").write_text(config)
+    (folder / "md5.txt").write_text(sums)
 
 
-def test_two_plates_run_to_the_expected_count_matrix(tmp_path: Path) -> None:
+@pytest.fixture(scope="module")
+def built(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A synthetic run, run once from its FASTA and GTF, so its run builds the index."""
+    folder = tmp_path_factory.mktemp("built")
     genome = "".join(random.Random(1).choices("ACGT", k=3000))
-    write_run(tmp_path, genome)
+    write_run(folder, genome)
+    result = CliRunner().invoke(app, ["run", str(folder / "config.yaml"), "--cores", "2"])
+    assert result.exit_code == 0, result.output
+    return folder
+
+
+def test_two_plates_run_to_the_expected_count_matrix(built: Path) -> None:
+    assert (built / "out" / "counts.tsv").read_text() == EXPECTED
+    assert (built / "out" / "qc_wells.tsv").read_text() == EXPECTED_WELLS
+    assert (built / "out" / "qc_plates.tsv").read_text() == EXPECTED_PLATES
+
+
+def test_an_existing_index_is_reused_and_recorded(built: Path, tmp_path: Path) -> None:
+    index = built / "out" / "work" / "index"
+    before = {path: path.stat().st_mtime_ns for path in index.rglob("*")}
+    config = f"output: out\nmd5: {built / 'md5.txt'}\nbarcodes: {built / 'barcodes.tsv'}\n"
+    config += f"reference:\n  gtf: {built / 'genes.gtf'}\n  index: {index}\nplates:\n"
+    for plate in PLATES:
+        config += f"  - label: {plate}\n"
+        for read in ("read1", "read2"):
+            config += f"    {read}: {built / f'{plate}_{read}.fastq.gz'}\n"
+    (tmp_path / "config.yaml").write_text(config)
 
     result = CliRunner().invoke(app, ["run", str(tmp_path / "config.yaml"), "--cores", "2"])
 
     assert result.exit_code == 0, result.output
-    assert (tmp_path / "out" / "counts.tsv").read_text() == EXPECTED
-    assert (tmp_path / "out" / "qc_wells.tsv").read_text() == EXPECTED_WELLS
-    assert (tmp_path / "out" / "qc_plates.tsv").read_text() == EXPECTED_PLATES
+    # No FASTA was given, so no index could be built, and the given one is untouched.
+    assert {path: path.stat().st_mtime_ns for path in index.rglob("*")} == before
+    out = tmp_path / "out"
+    assert (out / "counts.tsv").read_text() == (built / "out" / "counts.tsv").read_text()
+    assert (out / "provenance" / "config.yaml").read_text() == config
+    versions = (out / "provenance" / "versions.tsv").read_text()
+    assert f"DRUG-ranger\t{__version__}\n" in versions
+    assert re.search(r"^STAR\t2\.\d+\.\w+$", versions, re.MULTILINE), versions
