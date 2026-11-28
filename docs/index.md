@@ -2,8 +2,7 @@
 
 A Python package for building DRUG-seq workflows.
 
-The current package has a sample command for testing the install. Read processing and
-counts by well are planned.
+`drug_ranger run` takes one plate's FASTQ pair to a count matrix of genes by wells.
 
 ## Install it
 
@@ -18,17 +17,11 @@ same versions the tests ran on.
 
 ## Test the install
 
-```python
-from drug_ranger import greet
-
-print(greet("lab"))
-```
-
-The same thing from a shell:
-
 ```bash
-pixi run drug_ranger greet lab
+pixi run drug_ranger version
 ```
+
+The command prints the installed version.
 
 The [API reference](api.md) has the full list, built from the docstrings in `src/`.
 

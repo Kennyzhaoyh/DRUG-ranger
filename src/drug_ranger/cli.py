@@ -1,15 +1,21 @@
 """Command-line entry point for DRUG-ranger."""
 
+import json
+import subprocess
+import sys
+from pathlib import Path
 from typing import Annotated
 
 import typer
 
 from drug_ranger import __version__ as _package_version
-from drug_ranger.core import greet as _greet
+from drug_ranger import config as _config
 
 #: What `[project.scripts]` registers. Typer builds the parser from the signatures below, so
 #: a verb is a function and its help is the docstring.
-app = typer.Typer(help="DRUG-ranger installation checks.", no_args_is_help=True)
+app = typer.Typer(help="DRUG-seq from raw FASTQ to a count matrix.", no_args_is_help=True)
+
+SNAKEFILE = Path(__file__).parent / "workflow" / "Snakefile"
 
 
 @app.command()
@@ -19,6 +25,22 @@ def version() -> None:
 
 
 @app.command()
-def greet(name: Annotated[str, typer.Argument(help="Who to greet.")] = "world") -> None:
-    """Print a greeting addressed to NAME."""
-    typer.echo(_greet(name))
+def run(
+    config: Annotated[Path, typer.Argument(help="The run config, a YAML file.")],
+    cores: Annotated[int, typer.Option(help="Most CPU cores to use at once.")] = 1,
+) -> None:
+    """Align and count every plate in CONFIG, and write the count matrix to its output folder."""
+    settings = _config.load(config)
+    output = Path(settings["output"])
+    (output / "work").mkdir(parents=True, exist_ok=True)
+    resolved = output / "work" / "config.json"
+    resolved.write_text(json.dumps(settings, indent=2), encoding="utf-8")
+    command = [sys.executable, "-m", "snakemake", "--snakefile", str(SNAKEFILE)]
+    command += ["--configfile", str(resolved), "--directory", str(output), "--cores", str(cores)]
+    # Through `typer.echo`, so Snakemake's errors are part of this command's own output.
+    with subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+    ) as snakemake:
+        for line in snakemake.stdout or []:
+            typer.echo(line, nl=False)
+    raise typer.Exit(snakemake.returncode)
