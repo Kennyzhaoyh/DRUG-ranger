@@ -31,7 +31,11 @@ def run(
     cores: Annotated[int, typer.Option(help="Most CPU cores to use at once.")] = 1,
 ) -> None:
     """Align and count every plate in CONFIG, and write the count matrix to its output folder."""
-    settings = _config.load(config)
+    try:
+        settings = _config.load(config)
+    except _config.ConfigError as error:
+        typer.echo(f"Config error in {config}:\n{error}", err=True)
+        raise typer.Exit(1) from None
     output = Path(settings["output"])
     (output / "work").mkdir(parents=True, exist_ok=True)
     resolved = output / "work" / "config.json"
