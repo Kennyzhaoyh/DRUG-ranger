@@ -1,3 +1,8 @@
+---
+search:
+  exclude: true
+---
+
 # STARsolo per plate, not one FASTQ per well
 
 Read 1 starts with a 10-base well barcode and a 10-base UMI, and read 2 holds the transcript.
