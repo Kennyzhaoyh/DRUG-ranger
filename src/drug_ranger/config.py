@@ -24,6 +24,7 @@ def load(path: Path) -> dict[str, Any]:
         **LENGTHS,
         **{key: raw[key] for key in LENGTHS if key in raw},
         "output": absolute(raw["output"]),
+        "md5": absolute(raw["md5"]) if "md5" in raw else None,
         "barcodes": absolute(raw["barcodes"]),
         "reference": {key: absolute(value) for key, value in raw["reference"].items()},
         "plates": [

@@ -1,6 +1,7 @@
 """`drug_ranger run` from raw FASTQ to a count matrix, on a synthetic plate with a known answer."""
 
 import gzip
+import hashlib
 import random
 from pathlib import Path
 
@@ -67,9 +68,16 @@ def write_plate(folder: Path, genome: str) -> None:
     for name, reads in [("A_R1.fastq.gz", read1), ("A_R2.fastq.gz", read2)]:
         with gzip.open(folder / name, "wt") as fastq:
             fastq.write("".join(reads))
+    (folder / "md5.txt").write_text(
+        "".join(
+            f"{hashlib.md5((folder / name).read_bytes()).hexdigest()}  {name}\n"
+            for name in ["A_R1.fastq.gz", "A_R2.fastq.gz"]
+        )
+    )
 
     (folder / "config.yaml").write_text(
         "output: out\n"
+        "md5: md5.txt\n"
         "barcodes: barcodes.tsv\n"
         "reference:\n  fasta: genome.fa\n  gtf: genes.gtf\n"
         "plates:\n  - label: A\n    read1: A_R1.fastq.gz\n    read2: A_R2.fastq.gz\n"
