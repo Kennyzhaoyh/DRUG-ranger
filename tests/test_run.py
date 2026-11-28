@@ -1,6 +1,7 @@
 """`drug_ranger run` from raw FASTQ to a count matrix, on synthetic plates with a known answer."""
 
 import gzip
+import hashlib
 import random
 from pathlib import Path
 
@@ -72,8 +73,9 @@ def write_run(folder: Path, genome: str) -> None:
             name = f"@read{len(read1[plate])}"
             read1[plate].append(f"{name}\n{WELLS[well]}{umi}{'T' * 30}\n+\n{'I' * 50}\n")
             read2[plate].append(f"{name}\n{TAIL}{transcript}\n+\n{'I' * (10 + INSERT)}\n")
-    config = "output: out\nbarcodes: barcodes.tsv\n"
+    config = "output: out\nmd5: md5.txt\nbarcodes: barcodes.tsv\n"
     config += "reference:\n  fasta: genome.fa\n  gtf: genes.gtf\nplates:\n"
+    sums = ""
     for plate in PLATES:
         config += f"  - label: {plate}\n"
         for read, reads in [("read1", read1), ("read2", read2)]:
@@ -81,7 +83,9 @@ def write_run(folder: Path, genome: str) -> None:
             with gzip.open(folder / name, "wt") as fastq:
                 fastq.write("".join(reads[plate]))
             config += f"    {read}: {name}\n"
+            sums += f"{hashlib.md5((folder / name).read_bytes()).hexdigest()}  {name}\n"
     (folder / "config.yaml").write_text(config)
+    (folder / "md5.txt").write_text(sums)
 
 
 def test_two_plates_run_to_the_expected_count_matrix(tmp_path: Path) -> None:

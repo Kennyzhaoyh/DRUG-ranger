@@ -1,9 +1,10 @@
 # From raw FASTQ to a gene-by-well count matrix: one STARsolo run per plate (ADR 0001).
 # `drug_ranger run` writes the config, with absolute paths, and starts this in the output folder.
 
+import sys
 from pathlib import Path
 
-from drug_ranger import counts
+from drug_ranger import counts, md5
 
 PLATES = {plate["label"]: plate for plate in config["plates"]}
 REFERENCE = config["reference"]
@@ -16,9 +17,25 @@ rule all:
         "counts.tsv",
 
 
+# Every other rule depends on this one, so a FASTQ that fails it is never aligned.
+rule md5:
+    input:
+        fastqs=[plate[read] for plate in config["plates"] for read in ("read1", "read2")],
+        md5=config["md5"] or [],
+    output:
+        touch("work/md5.ok"),
+    run:
+        if input.md5:
+            md5.check(Path(input.md5), [Path(fastq) for fastq in input.fastqs])
+        else:
+            warning = "Warning: no md5 file in the config, so the FASTQ files are not checked."
+            print(warning, file=sys.stderr)
+
+
 rule whitelist:
     input:
         config["barcodes"],
+        "work/md5.ok",
     output:
         "work/whitelist.txt",
     run:
@@ -30,6 +47,7 @@ rule index:
     input:
         fasta=REFERENCE["fasta"],
         gtf=REFERENCE["gtf"],
+        md5="work/md5.ok",
     output:
         directory("work/index"),
     threads: workflow.cores
