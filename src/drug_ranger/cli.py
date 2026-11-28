@@ -37,4 +37,10 @@ def run(
     resolved.write_text(json.dumps(settings, indent=2), encoding="utf-8")
     command = [sys.executable, "-m", "snakemake", "--snakefile", str(SNAKEFILE)]
     command += ["--configfile", str(resolved), "--directory", str(output), "--cores", str(cores)]
-    raise typer.Exit(subprocess.run(command, check=False).returncode)
+    # Through `typer.echo`, so Snakemake's errors are part of this command's own output.
+    with subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+    ) as snakemake:
+        for line in snakemake.stdout or []:
+            typer.echo(line, nl=False)
+    raise typer.Exit(snakemake.returncode)

@@ -68,6 +68,7 @@ rule starsolo:
         "work/logs/starsolo.{plate}.log",
     shell:
         # Read 2 is the cDNA read and goes first; read 1 carries the barcode and the UMI.
+        # Read 1 runs on past the UMI, so `--soloBarcodeReadLength 0` skips its length check.
         "mkdir -p {params.prefix} && STAR --runThreadN {threads} --genomeDir {input.index}"
         " --readFilesIn {input.read2} {input.read1} {params.gzipped}"
         " --clip5pNbases {config[tail_length]}"
