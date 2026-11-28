@@ -1,3 +1,48 @@
 # Glossary
 
+DRUG-ranger turns the paired-end FASTQ files of one DRUG-seq run into a single count matrix of
+genes by wells.
+
 ## Glossary
+
+**Plate**:
+One plate of wells, sequenced under its own Illumina index, so it arrives as its own read 1 and
+read 2 FASTQ pair. Each plate has a label, such as `A`.
+_Avoid_: index, library, sample
+
+**Well**:
+One position on a plate, named by the plate label and the well label, such as `A_G12`. A well is
+one column of the count matrix.
+_Avoid_: sample, cell
+
+**Well barcode**:
+The 10 bases at the start of read 1 that say which well a read came from. Every plate uses the
+same set of well barcodes.
+_Avoid_: index, cell barcode
+
+**Barcode table**:
+The two-column file that maps each well label to its well barcode.
+_Avoid_: whitelist, sample sheet
+
+**UMI**:
+The 10 random bases after the well barcode on read 1. Reads with the same well, gene and UMI
+come from one molecule.
+_Avoid_: molecular barcode
+
+**Read 1**:
+The read that carries the well barcode, the UMI, then poly(T) and 3′ transcript sequence. It is
+never part of a well name.
+_Avoid_: `R1` as a well-name suffix
+
+**Read 2**:
+The read from the other end of the same 3′ fragment, which holds the transcript sequence that is
+aligned.
+
+**Adaptase tail**:
+The bases that the adaptase adds to the start of read 2 during library preparation. They are not
+transcript sequence.
+_Avoid_: low-complexity prefix
+
+**Count matrix**:
+The table of molecule counts, after UMI deduplication, with genes as rows and wells as columns.
+_Avoid_: expression matrix
