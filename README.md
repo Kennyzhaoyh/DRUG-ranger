@@ -2,7 +2,7 @@
 
 A Python package for building DRUG-seq workflows.
 
-`drug_ranger run` takes one plate's FASTQ pair to a count matrix of genes by wells.
+`drug_ranger run` takes each plate's FASTQ pair to one count matrix of genes by wells.
 
 ## Test the install
 
