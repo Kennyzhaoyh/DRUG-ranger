@@ -9,6 +9,8 @@ PLATES = {plate["label"]: plate for plate in config["plates"]}
 REFERENCE = config["reference"]
 BARCODE = config["barcode_length"]
 UMI = config["umi_length"]
+#: An existing STAR index when the config names one; otherwise one is built from the FASTA.
+INDEX = REFERENCE.get("index", "work/index")
 
 
 rule all:
@@ -26,24 +28,26 @@ rule whitelist:
         Path(output[0]).write_text("".join(f"{barcode}\n" for _, barcode in wells))
 
 
-rule index:
-    input:
-        fasta=REFERENCE["fasta"],
-        gtf=REFERENCE["gtf"],
-    output:
-        directory("work/index"),
-    threads: workflow.cores
-    params:
-        sa_bases=lambda wildcards, input: counts.sa_index_nbases(
-            counts.genome_length(Path(input.fasta))
-        ),
-    log:
-        "work/logs/index.log",
-    shell:
-        "mkdir -p {output} && STAR --runMode genomeGenerate --runThreadN {threads}"
-        " --genomeDir {output} --genomeFastaFiles {input.fasta} --sjdbGTFfile {input.gtf}"
-        " --genomeSAindexNbases {params.sa_bases} --outFileNamePrefix work/logs/index."
-        " > {log} 2>&1"
+if "index" not in REFERENCE:
+
+    rule index:
+        input:
+            fasta=REFERENCE["fasta"],
+            gtf=REFERENCE["gtf"],
+        output:
+            directory("work/index"),
+        threads: workflow.cores
+        params:
+            sa_bases=lambda wildcards, input: counts.sa_index_nbases(
+                counts.genome_length(Path(input.fasta))
+            ),
+        log:
+            "work/logs/index.log",
+        shell:
+            "mkdir -p {output} && STAR --runMode genomeGenerate --runThreadN {threads}"
+            " --genomeDir {output} --genomeFastaFiles {input.fasta} --sjdbGTFfile {input.gtf}"
+            " --genomeSAindexNbases {params.sa_bases} --outFileNamePrefix work/logs/index."
+            " > {log} 2>&1"
 
 
 def gzipped(wildcards):
@@ -53,7 +57,7 @@ def gzipped(wildcards):
 
 rule starsolo:
     input:
-        index="work/index",
+        index=INDEX,
         whitelist="work/whitelist.txt",
         read1=lambda wildcards: PLATES[wildcards.plate]["read1"],
         read2=lambda wildcards: PLATES[wildcards.plate]["read2"],

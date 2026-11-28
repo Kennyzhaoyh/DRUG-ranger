@@ -1,6 +1,7 @@
 """Command-line entry point for DRUG-ranger."""
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -35,6 +36,13 @@ def run(
     (output / "work").mkdir(parents=True, exist_ok=True)
     resolved = output / "work" / "config.json"
     resolved.write_text(json.dumps(settings, indent=2), encoding="utf-8")
+    # Under its own folder, so the copy cannot overwrite the config when both share a folder.
+    (output / "provenance").mkdir(exist_ok=True)
+    shutil.copyfile(config, output / "provenance" / "config.yaml")
+    star = subprocess.run(["STAR", "--version"], capture_output=True, text=True, check=True)
+    (output / "provenance" / "versions.tsv").write_text(
+        f"DRUG-ranger\t{_package_version}\nSTAR\t{star.stdout.strip()}\n", encoding="utf-8"
+    )
     command = [sys.executable, "-m", "snakemake", "--snakefile", str(SNAKEFILE)]
     command += ["--configfile", str(resolved), "--directory", str(output), "--cores", str(cores)]
     # Through `typer.echo`, so Snakemake's errors are part of this command's own output.
