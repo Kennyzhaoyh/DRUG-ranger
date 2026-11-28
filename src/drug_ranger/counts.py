@@ -1,4 +1,4 @@
-"""The workflow's own steps: the STAR index size and the count matrix."""
+"""The workflow's own steps: the STAR index size, the count matrix and the QC tables."""
 
 import math
 from pathlib import Path
@@ -58,3 +58,41 @@ def write_count_matrix(plates: list[tuple[str, Path]], barcode_table: Path, out:
         "\t".join([gene, *(str(column[i]) for column in columns)]) for i, gene in enumerate(genes)
     ]
     out.write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+
+#: Each per-well QC column and the STARsolo `CellReads.stats` column it comes from.
+WELL_QC = {
+    "reads": "cbMatch",
+    "uniquely_mapped": "genomeU",
+    "assigned_to_genes": "countedU",
+    "molecules": "nUMIunique",
+    "genes_detected": "nGenesUnique",
+}
+
+
+def write_qc(
+    plates: list[tuple[str, Path]], barcode_table: Path, wells_out: Path, plates_out: Path
+) -> None:
+    """Write the per-well and per-plate QC tables from each plate's STARsolo `Gene` folder.
+
+    The folder needs `CellReads.stats`, from `--soloCellReadStats Standard`, and `Summary.csv`.
+    Wells are ordered as in the count matrix, and a well with no reads is a row of zeros.
+    """
+    well_rows = ["\t".join(["plate", "well", "well_barcode", *WELL_QC])]
+    plate_rows = ["plate\treads\tvalid_barcode_share"]
+    for label, gene in plates:
+        header, *lines = [
+            line.split("\t") for line in (gene / "CellReads.stats").read_text().splitlines()
+        ]
+        cells = {fields[0]: dict(zip(header, fields, strict=True)) for fields in lines}
+        for well, barcode in read_barcode_table(barcode_table):
+            cell = cells.get(barcode, {})
+            values = [cell.get(column, "0") for column in WELL_QC.values()]
+            well_rows.append("\t".join([label, well, barcode, *values]))
+        summary = dict(
+            line.split(",", 1) for line in (gene / "Summary.csv").read_text().splitlines()
+        )
+        reads, valid = summary["Number of Reads"], summary["Reads With Valid Barcodes"]
+        plate_rows.append("\t".join([label, reads, valid]))
+    wells_out.write_text("\n".join(well_rows) + "\n", encoding="utf-8")
+    plates_out.write_text("\n".join(plate_rows) + "\n", encoding="utf-8")

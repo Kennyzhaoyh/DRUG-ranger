@@ -17,6 +17,8 @@ INDEX = REFERENCE.get("index", "work/index")
 rule all:
     input:
         "counts.tsv",
+        "qc_wells.tsv",
+        "qc_plates.tsv",
 
 
 # Every other rule depends on this one, so a FASTQ that fails it is never aligned.
@@ -80,7 +82,9 @@ rule starsolo:
         read1=lambda wildcards: PLATES[wildcards.plate]["read1"],
         read2=lambda wildcards: PLATES[wildcards.plate]["read2"],
     output:
-        directory("work/plates/{plate}/Solo.out/Gene/raw"),
+        raw=directory("work/plates/{plate}/Solo.out/Gene/raw"),
+        cells="work/plates/{plate}/Solo.out/Gene/CellReads.stats",
+        summary="work/plates/{plate}/Solo.out/Gene/Summary.csv",
     threads: workflow.cores
     params:
         prefix="work/plates/{plate}/",
@@ -98,7 +102,7 @@ rule starsolo:
         " --soloCBstart 1 --soloCBlen {BARCODE}"
         " --soloUMIstart {params.umi_start} --soloUMIlen {UMI}"
         " --soloBarcodeReadLength 0 --soloFeatures Gene --soloStrand Forward"
-        " --soloCellFilter None --outSAMtype None"
+        " --soloCellFilter None --soloCellReadStats Standard --outSAMtype None"
         " --outFileNamePrefix {params.prefix} > {log} 2>&1"
 
 
@@ -111,3 +115,16 @@ rule count_matrix:
     run:
         plates = [(label, Path(solo)) for label, solo in zip(PLATES, input.solo)]
         counts.write_count_matrix(plates, Path(input.barcodes), Path(output[0]))
+
+
+rule qc:
+    input:
+        barcodes=config["barcodes"],
+        cells=expand("work/plates/{plate}/Solo.out/Gene/CellReads.stats", plate=PLATES),
+        summary=expand("work/plates/{plate}/Solo.out/Gene/Summary.csv", plate=PLATES),
+    output:
+        wells="qc_wells.tsv",
+        plates="qc_plates.tsv",
+    run:
+        plates = [(label, Path(cells).parent) for label, cells in zip(PLATES, input.cells)]
+        counts.write_qc(plates, Path(input.barcodes), Path(output.wells), Path(output.plates))
