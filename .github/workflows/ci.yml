@@ -91,18 +91,3 @@ jobs:
       # not. Publishing the site is `docs.yml`, on `main`.
       - run: pixi run docs-build
         if: ${{ !cancelled() }}
-      # init-repo:begin dogfood
-      # ------------------------------------------------------------------------------------
-      # TEMPLATE-ONLY, and the last step on purpose. `scripts/init_repo.py` deletes everything
-      # between these two markers, and the matching block in `pyproject.toml`. A workflow file
-      # every repo keeps cannot hold a template-only step that is deletable by path, so it is
-      # a delimited TRAILING block instead — which keeps removing it mechanical rather than
-      # YAML surgery, and means nothing generic can end up below it.
-      #
-      # Renders all three shapes and runs each rendered repo's own `pixi run check`. It needs
-      # no network beyond this checkout and pixi: every scratch repo is built from the files
-      # already on disk, and each one installs from the lock file it inherited.
-      # ------------------------------------------------------------------------------------
-      - run: pixi run dogfood
-        if: ${{ !cancelled() }}
-      # init-repo:end dogfood

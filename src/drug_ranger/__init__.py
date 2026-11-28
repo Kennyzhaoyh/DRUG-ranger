@@ -1,11 +1,11 @@
-"""The placeholder package. Rename this directory first; `init-repo` does it for you."""
+"""DRUG-ranger package."""
 
 from importlib.metadata import version
 
-from newpkg.core import greet
+from drug_ranger.core import greet
 
 #: Read from the installed distribution's metadata, which hatch-vcs fills from the newest
 #: git tag. No version string is written by hand anywhere in this repo.
-__version__ = version("liulab-newpkg")
+__version__ = version("DRUG-ranger")
 
 __all__ = ["__version__", "greet"]
