@@ -1,0 +1,90 @@
+# From raw FASTQ to a gene-by-well count matrix: one STARsolo run per plate (ADR 0001).
+# `drug_ranger run` writes the config, with absolute paths, and starts this in the output folder.
+
+from pathlib import Path
+
+from drug_ranger import counts
+
+PLATES = {plate["label"]: plate for plate in config["plates"]}
+REFERENCE = config["reference"]
+BARCODE = config["barcode_length"]
+UMI = config["umi_length"]
+
+
+rule all:
+    input:
+        "counts.tsv",
+
+
+rule whitelist:
+    input:
+        config["barcodes"],
+    output:
+        "work/whitelist.txt",
+    run:
+        wells = counts.read_barcode_table(Path(input[0]))
+        Path(output[0]).write_text("".join(f"{barcode}\n" for _, barcode in wells))
+
+
+rule index:
+    input:
+        fasta=REFERENCE["fasta"],
+        gtf=REFERENCE["gtf"],
+    output:
+        directory("work/index"),
+    threads: workflow.cores
+    params:
+        sa_bases=lambda wildcards, input: counts.sa_index_nbases(
+            counts.genome_length(Path(input.fasta))
+        ),
+    log:
+        "work/logs/index.log",
+    shell:
+        "mkdir -p {output} && STAR --runMode genomeGenerate --runThreadN {threads}"
+        " --genomeDir {output} --genomeFastaFiles {input.fasta} --sjdbGTFfile {input.gtf}"
+        " --genomeSAindexNbases {params.sa_bases} --outFileNamePrefix work/logs/index."
+        " > {log} 2>&1"
+
+
+def gzipped(wildcards):
+    plate = PLATES[wildcards.plate]
+    return "--readFilesCommand 'gzip -cd'" if plate["read2"].endswith(".gz") else ""
+
+
+rule starsolo:
+    input:
+        index="work/index",
+        whitelist="work/whitelist.txt",
+        read1=lambda wildcards: PLATES[wildcards.plate]["read1"],
+        read2=lambda wildcards: PLATES[wildcards.plate]["read2"],
+    output:
+        directory("work/plates/{plate}/Solo.out/Gene/raw"),
+    threads: workflow.cores
+    params:
+        prefix="work/plates/{plate}/",
+        gzipped=gzipped,
+        umi_start=BARCODE + 1,
+    log:
+        "work/logs/starsolo.{plate}.log",
+    shell:
+        # Read 2 is the cDNA read and goes first; read 1 carries the barcode and the UMI.
+        "mkdir -p {params.prefix} && STAR --runThreadN {threads} --genomeDir {input.index}"
+        " --readFilesIn {input.read2} {input.read1} {params.gzipped}"
+        " --clip5pNbases {config[tail_length]}"
+        " --soloType CB_UMI_Simple --soloCBwhitelist {input.whitelist}"
+        " --soloCBstart 1 --soloCBlen {BARCODE}"
+        " --soloUMIstart {params.umi_start} --soloUMIlen {UMI}"
+        " --soloBarcodeReadLength 0 --soloFeatures Gene --soloStrand Forward"
+        " --soloCellFilter None --outSAMtype None"
+        " --outFileNamePrefix {params.prefix} > {log} 2>&1"
+
+
+rule count_matrix:
+    input:
+        barcodes=config["barcodes"],
+        solo=expand("work/plates/{plate}/Solo.out/Gene/raw", plate=PLATES),
+    output:
+        "counts.tsv",
+    run:
+        plates = [(label, Path(solo)) for label, solo in zip(PLATES, input.solo)]
+        counts.write_count_matrix(plates, Path(input.barcodes), Path(output[0]))

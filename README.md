@@ -2,8 +2,7 @@
 
 A Python package for building DRUG-seq workflows.
 
-The current package has a sample command for testing the install. Read processing and
-counts by well are planned.
+`drug_ranger run` takes one plate's FASTQ pair to a count matrix of genes by wells.
 
 ## Test the install
 
@@ -11,10 +10,10 @@ Clone the repo and install its development environment with [Pixi](https://pixi.
 
 ```bash
 pixi install --locked
-pixi run --locked drug_ranger greet lab
+pixi run --locked drug_ranger version
 ```
 
-The command prints `Hello, lab!`.
+The command prints the installed version.
 
 ## Check and build the package
 

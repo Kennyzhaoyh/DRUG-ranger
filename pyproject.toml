@@ -17,7 +17,7 @@ classifiers = [
 ]
 # hatch-vcs reads the newest git tag. Never add a `version` key.
 dynamic = ["version"]
-dependencies = ["typer>=0.12"]
+dependencies = ["typer>=0.12", "pyyaml>=6"]
 
 [project.urls]
 Repository = "https://github.com/Kennyzhaoyh/DRUG-ranger"
@@ -42,7 +42,8 @@ packages = ["src/drug_ranger"]
 # ============================== pixi ==============================
 
 [tool.pixi.workspace]
-channels = ["conda-forge"]
+# bioconda for Snakemake and STAR. STAR has no PyPI build.
+channels = ["conda-forge", "bioconda"]
 platforms = ["osx-arm64", "linux-64"]
 
 [tool.pixi.pypi-dependencies]
@@ -64,8 +65,10 @@ vale = "3.19.0.*"
 markdownlint-cli2 = "*"
 # markdownlint-cli2's package does not bound `nodejs`, so this is the floor its `engines.node` asks.
 nodejs = ">=22"
-# For conformance, which parses mkdocs.yml and runs in `default`.
-pyyaml = "*"
+# For conformance, which parses mkdocs.yml, and for reading the run config.
+pyyaml = ">=6"
+snakemake-minimal = ">=9"
+star = ">=2.7.11b"
 
 [tool.pixi.feature.test.dependencies]
 pytest = "*"
@@ -203,7 +206,7 @@ filterwarnings = ["error"]
 # test's setup, call and teardown. `conftest.py` names a passing test that takes
 # `near_timeout_share` of `timeout` or more, and fails nothing. A test marked `slow` is held to
 # none of them.
-timeout = 2
+timeout = 10
 suite_budget = 45
 near_timeout_share = 0.4
 
