@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+import pytest
 from typer.testing import CliRunner
 
 from drug_ranger import __version__
@@ -79,8 +80,11 @@ TAILS = {"A": "", "B": "GTGTGTGTGT"}
 INSERT = 60
 
 
-def write_inputs(folder: Path) -> None:
-    """The genome, GTF, barcode table and FASTQ pairs of a synthetic run."""
+def write_inputs(folder: Path, skip: int = 0) -> None:
+    """The genome, GTF, barcode table and FASTQ pairs of a synthetic run.
+
+    The first `skip` bases of each read 1 are `N`, as when the sequencer gave no base there.
+    """
     genome = "".join(random.Random(1).choices("ACGT", k=3000))
     (folder / "genome.fa").write_text(
         ">chr1\n" + "\n".join(genome[i : i + 60] for i in range(0, len(genome), 60)) + "\n"
@@ -103,7 +107,8 @@ def write_inputs(folder: Path) -> None:
             reverse = forward.translate(COMPLEMENT)[::-1]
             transcript = forward if (strand == "+") == sense else reverse
             name = f"@read{len(read1[plate])}"
-            read1[plate].append(f"{name}\n{READ_BARCODES[barcode]}{umi}{'T' * 30}\n+\n{'I' * 50}\n")
+            read_barcode = "N" * skip + READ_BARCODES[barcode][skip:]
+            read1[plate].append(f"{name}\n{read_barcode}{umi}{'T' * 30}\n+\n{'I' * 50}\n")
             read2[plate].append(
                 f"{name}\n{TAILS[plate]}{transcript}\n+\n{'I' * len(TAILS[plate] + transcript)}\n"
             )
@@ -113,15 +118,18 @@ def write_inputs(folder: Path) -> None:
                 fastq.write("".join(reads[plate]))
 
 
-def write_config(folder: Path, reference: dict[str, str]) -> Path:
-    """The synthetic run's config, with this reference, and its md5 file."""
+def write_config(folder: Path, reference: dict[str, str], skip: int = 0) -> Path:
+    """The synthetic run's config, with this reference and barcode skip, and its md5 file."""
     plates: list[dict[str, Any]] = [
         {"label": plate, "read1": f"{plate}_read1.fastq.gz", "read2": f"{plate}_read2.fastq.gz"}
         for plate in PLATES
     ]
     plates[PLATES.index("A")]["tail_length"] = 0
     sums = [plate[read] for plate in plates for read in ("read1", "read2")]
-    return write_run(folder, {**CONFIG, "reference": reference, "plates": plates}, sums)
+    config = {**CONFIG, "reference": reference, "plates": plates}
+    if skip:
+        config["barcode_skip"] = skip
+    return write_run(folder, config, sums)
 
 
 def run(config: Path) -> None:
@@ -130,9 +138,9 @@ def run(config: Path) -> None:
 
 
 def test_two_plates_run_to_the_expected_count_matrix(tmp_path: Path) -> None:
-    write_inputs(tmp_path)
+    write_inputs(tmp_path, skip=2)
 
-    run(write_config(tmp_path, {"fasta": "genome.fa", "gtf": "genes.gtf"}))
+    run(write_config(tmp_path, {"fasta": "genome.fa", "gtf": "genes.gtf"}, skip=2))
 
     assert (tmp_path / "out" / "counts.tsv").read_text() == EXPECTED
     assert (tmp_path / "out" / "qc_wells.tsv").read_text() == EXPECTED_WELLS
@@ -160,3 +168,18 @@ def test_an_existing_index_is_reused_and_recorded(tmp_path: Path) -> None:
     versions = (out / "provenance" / "versions.tsv").read_text()
     assert f"DRUG-ranger\t{__version__}\n" in versions
     assert re.search(r"^STAR\t\d+\.\d+\.\w+$", versions, re.MULTILINE), versions
+
+
+@pytest.mark.slow
+def test_a_changed_barcode_skip_reruns_the_alignment(tmp_path: Path) -> None:
+    write_inputs(tmp_path, skip=2)
+    reference = {"fasta": "genome.fa", "gtf": "genes.gtf"}
+    run(write_config(tmp_path, reference))
+    counts = tmp_path / "out" / "counts.tsv"
+    assert all(
+        cell == "0" for row in counts.read_text().splitlines()[1:] for cell in row.split()[1:]
+    )
+
+    run(write_config(tmp_path, reference, skip=2))
+
+    assert counts.read_text() == EXPECTED

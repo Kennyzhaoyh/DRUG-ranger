@@ -101,6 +101,23 @@ plates:
 
 Here plate A has no tail, and plate B takes the default of 10 bases.
 
+Sometimes the sequencer gives no base at the first positions of read 1, so every read 1 starts
+with `N` there. Then no read matches a well, and the plate QC table shows a valid barcode share
+of 0. To check, print the first reads of a read 1 file:
+
+```bash
+zcat fastq/A_R1.fastq.gz | head -n 8
+```
+
+If each sequence starts with `NN`, set `barcode_skip` to the number of `N` bases:
+
+```yaml
+barcode_skip: 2
+```
+
+The barcode table still holds whole barcodes. The run skips their first bases and matches wells
+on the rest.
+
 ## Run it
 
 Give the config and the number of CPU cores to use:

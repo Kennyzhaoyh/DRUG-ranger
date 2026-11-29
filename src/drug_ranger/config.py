@@ -4,11 +4,12 @@ import re
 from pathlib import Path
 from typing import Any
 
-#: Read-layout lengths, in bases, and their defaults.
-LENGTHS = {"barcode_length": 10, "umi_length": 10, "tail_length": 10}
+#: Read-layout lengths, in bases, and their defaults. `barcode_skip` is the bases at the start
+#: of each well barcode that are not matched.
+LENGTHS = {"barcode_length": 10, "umi_length": 10, "tail_length": 10, "barcode_skip": 0}
 
 #: The least each length may be. A read 2 with no adaptase tail has a tail length of 0.
-LEAST = {"barcode_length": 1, "umi_length": 1, "tail_length": 0}
+LEAST = {"barcode_length": 1, "umi_length": 1, "tail_length": 0, "barcode_skip": 0}
 
 REQUIRED = ("output", "barcodes", "reference", "plates")
 PLATE_KEYS = ("label", "read1", "read2")
@@ -83,6 +84,10 @@ def check_keys(raw: object) -> list[str]:
         faults.append("md5 is empty: give the md5 file, or leave out md5")
     for key in LENGTHS:
         faults += check_length(key, raw.get(key, LENGTHS[key]))
+    skip, length = (raw.get(key, LENGTHS[key]) for key in ("barcode_skip", "barcode_length"))
+    whole = not check_length("barcode_skip", skip) and not check_length("barcode_length", length)
+    if whole and skip >= length:
+        faults.append(f"barcode_skip must be less than barcode_length, {length}, not {skip}")
     for number, plate in enumerate(raw.get("plates") or [], start=1):
         faults += [f"plate {number}: {key} is missing" for key in PLATE_KEYS if key not in plate]
         name = plate.get("label", number)
@@ -114,7 +119,7 @@ def check(settings: dict[str, Any]) -> tuple[list[str], list[str]]:
         faults.append(f"md5 not found: {settings['md5']}")
     faults += check_reference(settings["reference"])
     barcode_faults, warnings = check_barcode_table(
-        Path(settings["barcodes"]), settings["barcode_length"]
+        Path(settings["barcodes"]), settings["barcode_length"], settings["barcode_skip"]
     )
     return faults + barcode_faults, warnings
 
@@ -167,12 +172,16 @@ def check_annotation(gtf: Path, index: Path) -> list[str]:
     return []
 
 
-def check_barcode_table(path: Path, length: int) -> tuple[list[str], list[str]]:
-    """Return the faults of a barcode table, each naming its line, and its warnings."""
+def check_barcode_table(path: Path, length: int, skip: int) -> tuple[list[str], list[str]]:
+    """Return the faults of a barcode table, each naming its line, and its warnings.
+
+    Barcodes must differ in the part that is matched, past their first `skip` bases.
+    """
     if not path.is_file():
         return [f"barcodes not found: {path}"], []
     faults = []
     wells, barcodes = set(), set()
+    matched: dict[str, str] = {}
     usable = []
     for number, fields in barcode_rows(path):
         where = f"barcodes {path}, line {number}"
@@ -184,6 +193,12 @@ def check_barcode_table(path: Path, length: int) -> tuple[list[str], list[str]]:
             faults.append(f"{where}: duplicate well label {well}")
         if barcode in barcodes:
             faults.append(f"{where}: duplicate well barcode {barcode}")
+        elif barcode[skip:] in matched:
+            faults.append(
+                f"{where}: wells {matched[barcode[skip:]]} and {well} have the same well barcode"
+                f" once its first {skip} bases are skipped"
+            )
+        matched.setdefault(barcode[skip:], well)
         wells.add(well)
         barcodes.add(barcode)
         only_acgt = set(barcode) <= set("ACGT")
@@ -193,27 +208,30 @@ def check_barcode_table(path: Path, length: int) -> tuple[list[str], list[str]]:
             faults.append(f"{where}: well barcode {barcode} has {len(barcode)} bases, not {length}")
         elif only_acgt:
             usable.append((well, barcode))
-    return faults, warn_one_base_apart(usable)
+    return faults, warn_one_base_apart(usable, skip)
 
 
-def warn_one_base_apart(wells: list[tuple[str, str]]) -> list[str]:
-    """Return a warning for each pair of wells whose barcodes are one base apart.
+def warn_one_base_apart(wells: list[tuple[str, str]], skip: int) -> list[str]:
+    """Return a warning for each pair of wells whose barcodes are one base apart past `skip`.
 
     One-mismatch matching cannot tell which well a read with one sequencing error came from.
     """
     warnings = []
-    seen: dict[str, str] = {}
+    once = f" once their first {skip} bases are skipped" if skip else ""
+    seen: dict[str, tuple[str, str]] = {}
     for well, barcode in wells:
-        for position, base in enumerate(barcode):
+        part = barcode[skip:]
+        for position, base in enumerate(part):
             for other in "ACGT".replace(base, ""):
-                near = barcode[:position] + other + barcode[position + 1 :]
+                near = part[:position] + other + part[position + 1 :]
                 if near in seen:
+                    near_well, near_barcode = seen[near]
                     warnings.append(
-                        f"Warning: wells {seen[near]} ({near}) and {well} ({barcode}) have well"
-                        " barcodes one base apart, so one sequencing error turns one into the"
-                        " other and reads can cross between the two wells."
+                        f"Warning: wells {near_well} ({near_barcode}) and {well} ({barcode}) have"
+                        f" well barcodes one base apart{once}, so one sequencing error turns one"
+                        " into the other and reads can cross between the two wells."
                     )
-        seen.setdefault(barcode, well)
+        seen.setdefault(part, (well, barcode))
     return warnings
 
 

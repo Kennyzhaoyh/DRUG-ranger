@@ -57,9 +57,14 @@ def test_a_duplicate_plate_label_fails_naming_the_label(tmp_path: Path) -> None:
     assert not (tmp_path / "out").exists()
 
 
-def test_two_barcodes_one_base_apart_warn_naming_both_wells(tmp_path: Path) -> None:
-    write_inputs(tmp_path, BARCODES + "W3\tACGTACGTAA\n")
-    config = write_run(tmp_path, {**CONFIG, "md5": "nowhere.txt"})
+@pytest.mark.parametrize(
+    ("w3", "skip"), [("ACGTACGTAA", {}), ("TTGTACGTAA", {"barcode_skip": 2})], ids=["whole", "skip"]
+)
+def test_two_barcodes_one_base_apart_warn_naming_both_wells(
+    tmp_path: Path, w3: str, skip: dict[str, int]
+) -> None:
+    write_inputs(tmp_path, BARCODES + f"W3\t{w3}\n")
+    config = write_run(tmp_path, {**CONFIG, "md5": "nowhere.txt", **skip})
 
     code, output = run(config)
 
@@ -67,7 +72,7 @@ def test_two_barcodes_one_base_apart_warn_naming_both_wells(tmp_path: Path) -> N
     warnings = [line for line in output.splitlines() if line.startswith("Warning:")]
     assert len(warnings) == 1
     assert "W1 (ACGTACGTAC)" in warnings[0]
-    assert "W3 (ACGTACGTAA)" in warnings[0]
+    assert f"W3 ({w3})" in warnings[0]
 
 
 def reference(**files: str) -> dict[str, object]:
@@ -125,6 +130,21 @@ def reference(**files: str) -> dict[str, object]:
             {**CONFIG, "plates": [{**PLATE, "tail_length": -1}]},
             "plate A: tail_length must be a whole number of 0 or more, not -1",
         ),
+        (
+            BARCODES,
+            {**CONFIG, "barcode_skip": -1},
+            "barcode_skip must be a whole number of 0 or more, not -1",
+        ),
+        (
+            BARCODES,
+            {**CONFIG, "barcode_skip": 10},
+            "barcode_skip must be less than barcode_length, 10, not 10",
+        ),
+        (
+            BARCODES + "W3\tTTGTACGTAC\n",
+            {**CONFIG, "barcode_skip": 2},
+            "line 3: wells W1 and W3 have the same well barcode once its first 2 bases are skipped",
+        ),
         (BARCODES, {**CONFIG, "md5": "nowhere.txt"}, "md5 not found: "),
         (
             BARCODES,
@@ -158,6 +178,9 @@ def reference(**files: str) -> dict[str, object]:
         "zero length",
         "length not a number",
         "negative plate tail length",
+        "negative barcode skip",
+        "barcode skip not less than length",
+        "duplicate barcode once skipped",
         "missing md5 file",
         "one read gzipped",
         "gtf not the index's",

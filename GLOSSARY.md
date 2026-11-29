@@ -17,7 +17,8 @@ _Avoid_: sample, cell
 
 **Well barcode**:
 The 10 bases at the start of read 1 that say which well a read came from. Every plate uses the
-same set of well barcodes.
+same set of well barcodes. When the sequencer gives no base at the first positions of read 1,
+the run can skip that many bases at the start of every well barcode and match on the rest.
 _Avoid_: index, cell barcode
 
 **Barcode table**:
