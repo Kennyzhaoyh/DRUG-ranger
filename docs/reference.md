@@ -31,7 +31,7 @@ A relative path in the config is read from the folder that holds the config.
 | `md5` | no | The md5 file. Without it, the run logs a warning and checks no file. |
 | `barcode_length` | no | The length of the well barcode, in bases. The default is `10`. |
 | `umi_length` | no | The length of the UMI, in bases. The default is `10`. |
-| `tail_length` | no | The length of the adaptase tail, in bases. The default is `10`. |
+| `tail_length` | no | The length of the adaptase tail, in bases. Use `0` when read 2 has no adaptase tail. A plate can set its own. The default is `10`. |
 
 ### `reference`
 
@@ -45,13 +45,14 @@ Give exactly one of `fasta` and `index`.
 
 ### `plates`
 
-Each entry in `plates` has three keys:
+Each entry in `plates` has three required keys and one optional key:
 
 | Key | Meaning |
 | --- | --- |
 | `label` | The plate label, such as `A`. It is the first part of each well name. Each label must be unique. |
 | `read1` | The read 1 FASTQ file of the plate. |
 | `read2` | The read 2 FASTQ file of the plate. |
+| `tail_length` | The length of the adaptase tail on this plate, in bases. It overrides the run's `tail_length` for this plate only. |
 
 A FASTQ file may be gzipped. The two files of one plate must either both end in `.gz` or both
 be plain.
@@ -61,7 +62,9 @@ be plain.
 DRUG-ranger supports one read layout:
 
 - Read 1 starts with the well barcode, then the UMI. The bases after the UMI are not used.
-- Read 2 starts with the adaptase tail. The run clips the tail and aligns the rest.
+- Read 2 starts with the adaptase tail. The run clips the tail and aligns the rest. A tail
+  length of `0` means read 2 has no adaptase tail, as in older libraries, and nothing is
+  clipped.
 
 STAR assigns a read to a well when its well barcode matches a barcode in the table with at most
 one mismatch. A read whose barcode matches no well is dropped. A read counts toward a gene only
@@ -79,6 +82,12 @@ line, and blank lines are skipped. Every plate uses the same table.
 - Each well barcode is unique.
 - A well barcode has only the bases `A`, `C`, `G` and `T`.
 - A well barcode is `barcode_length` bases long.
+
+When two well barcodes differ at only one base, the run prints a warning that names both wells
+and their barcodes, then carries on. A read from one of these wells with a sequencing error at
+that base matches the other well's barcode exactly. So reads can cross between the two wells,
+and no later step can tell. Their counts may each hold some reads from the other. Barcodes two
+or more bases apart get no warning.
 
 ### md5 file
 
@@ -169,6 +178,7 @@ line, writes nothing and exits with code `1`. Each message names the entry that 
 | A key is not one listed on this page | `unknown key: umi_lenght` |
 | `md5` is given with no value | `md5 is empty: give the md5 file, or leave out md5` |
 | A length is not a whole number above 0 | `umi_length must be a whole number above 0, not 0` |
+| A tail length is not a whole number of 0 or more | `plate A: tail_length must be a whole number of 0 or more, not -1` |
 | The md5 file is missing | `md5 not found: <path>` |
 | Only one FASTQ file of a plate is gzipped | `plate A: read1 and read2 must both be gzipped or both plain` |
 | The GTF has other genes than the index | `reference: gtf <path> has other genes than STAR index <path>` |

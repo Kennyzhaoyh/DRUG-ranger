@@ -57,6 +57,19 @@ def test_a_duplicate_plate_label_fails_naming_the_label(tmp_path: Path) -> None:
     assert not (tmp_path / "out").exists()
 
 
+def test_two_barcodes_one_base_apart_warn_naming_both_wells(tmp_path: Path) -> None:
+    write_inputs(tmp_path, BARCODES + "W3\tACGTACGTAA\n")
+    config = write_run(tmp_path, {**CONFIG, "md5": "nowhere.txt"})
+
+    code, output = run(config)
+
+    assert code != 0
+    warnings = [line for line in output.splitlines() if line.startswith("Warning:")]
+    assert len(warnings) == 1
+    assert "W1 (ACGTACGTAC)" in warnings[0]
+    assert "W3 (ACGTACGTAA)" in warnings[0]
+
+
 def reference(**files: str) -> dict[str, object]:
     return {**CONFIG, "reference": files}
 
@@ -92,11 +105,25 @@ def reference(**files: str) -> dict[str, object]:
         ),
         (BARCODES, {**CONFIG, "md5": None}, "md5 is empty: give the md5 file, or leave out md5"),
         (BARCODES, {**CONFIG, "umi_lenght": 12}, "unknown key: umi_lenght"),
-        (BARCODES, {**CONFIG, "umi_length": 0}, "umi_length must be a whole number above 0, not 0"),
+        (
+            BARCODES,
+            {**CONFIG, "plates": [{**PLATE, "tail_lenght": 0}]},
+            "plate A: unknown key: tail_lenght",
+        ),
+        (
+            BARCODES,
+            {**CONFIG, "umi_length": 0},
+            "umi_length must be a whole number of 1 or more, not 0",
+        ),
         (
             BARCODES,
             {**CONFIG, "tail_length": "ten"},
-            "tail_length must be a whole number above 0, not ten",
+            "tail_length must be a whole number of 0 or more, not ten",
+        ),
+        (
+            BARCODES,
+            {**CONFIG, "plates": [{**PLATE, "tail_length": -1}]},
+            "plate A: tail_length must be a whole number of 0 or more, not -1",
         ),
         (BARCODES, {**CONFIG, "md5": "nowhere.txt"}, "md5 not found: "),
         (
@@ -127,8 +154,10 @@ def reference(**files: str) -> dict[str, object]:
         "missing plate key",
         "md5 null",
         "unknown key",
+        "unknown plate key",
         "zero length",
         "length not a number",
+        "negative plate tail length",
         "missing md5 file",
         "one read gzipped",
         "gtf not the index's",

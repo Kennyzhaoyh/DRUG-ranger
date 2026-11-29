@@ -7,6 +7,9 @@ from typing import Any
 #: Read-layout lengths, in bases, and their defaults.
 LENGTHS = {"barcode_length": 10, "umi_length": 10, "tail_length": 10}
 
+#: The least each length may be. A read 2 with no adaptase tail has a tail length of 0.
+LEAST = {"barcode_length": 1, "umi_length": 1, "tail_length": 0}
+
 REQUIRED = ("output", "barcodes", "reference", "plates")
 PLATE_KEYS = ("label", "read1", "read2")
 
@@ -14,13 +17,21 @@ GENE_ID = re.compile(r'gene_id "?([^";\s]+)')
 
 
 class ConfigError(ValueError):
-    """The config has faults, one per line of the message, each naming its entry."""
+    """The config has faults, one per line of the message, each naming its entry.
+
+    `warnings` holds the config's warnings found before it stopped.
+    """
+
+    def __init__(self, message: str, warnings: list[str] | None = None) -> None:
+        super().__init__(message)
+        self.warnings = warnings or []
 
 
-def load(path: Path) -> dict[str, Any]:
-    """Return the config at `path`, with every path absolute and every length filled in.
+def load(path: Path) -> tuple[dict[str, Any], list[str]]:
+    """Return the config at `path`, filled in and with absolute paths, and its warnings.
 
-    Relative paths are read against the folder that holds the config. Raises `ConfigError`
+    Relative paths are read against the folder that holds the config. Every length is filled
+    in. There is a warning for each pair of well barcodes one base apart. Raises `ConfigError`
     when the config fails a check.
     """
     import yaml
@@ -37,9 +48,9 @@ def load(path: Path) -> dict[str, Any]:
     def absolute(value: str) -> str:
         return str(here / value)
 
+    lengths = {key: raw.get(key, default) for key, default in LENGTHS.items()}
     settings = {
-        **LENGTHS,
-        **{key: raw[key] for key in LENGTHS if key in raw},
+        **lengths,
         "output": absolute(raw["output"]),
         "md5": absolute(raw["md5"]) if "md5" in raw else None,
         "barcodes": absolute(raw["barcodes"]),
@@ -49,14 +60,15 @@ def load(path: Path) -> dict[str, Any]:
                 "label": plate["label"],
                 "read1": absolute(plate["read1"]),
                 "read2": absolute(plate["read2"]),
+                "tail_length": plate.get("tail_length", lengths["tail_length"]),
             }
             for plate in raw["plates"]
         ],
     }
-    faults = check(settings)
+    faults, warnings = check(settings)
     if faults:
-        raise ConfigError("\n".join(faults))
-    return settings
+        raise ConfigError("\n".join(faults), warnings)
+    return settings, warnings
 
 
 def check_keys(raw: object) -> list[str]:
@@ -70,22 +82,27 @@ def check_keys(raw: object) -> list[str]:
     if "md5" in raw and raw["md5"] is None:
         faults.append("md5 is empty: give the md5 file, or leave out md5")
     for key in LENGTHS:
-        value = raw.get(key, 1)
-        if type(value) is not int or value < 1:
-            faults.append(f"{key} must be a whole number above 0, not {value}")
+        faults += check_length(key, raw.get(key, LENGTHS[key]))
     for number, plate in enumerate(raw.get("plates") or [], start=1):
         faults += [f"plate {number}: {key} is missing" for key in PLATE_KEYS if key not in plate]
+        name = plate.get("label", number)
+        known = (*PLATE_KEYS, "tail_length")
+        faults += [f"plate {name}: unknown key: {key}" for key in plate if key not in known]
     return faults
 
 
-def check(settings: dict[str, Any]) -> list[str]:
-    """Return one message per fault in a loaded config."""
+def check(settings: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """Return one message per fault in a loaded config, and one per warning."""
     faults = []
     labels = set()
     for plate in settings["plates"]:
         if plate["label"] in labels:
             faults.append(f"duplicate plate label: {plate['label']}")
         labels.add(plate["label"])
+        faults += [
+            f"plate {plate['label']}: {fault}"
+            for fault in check_length("tail_length", plate["tail_length"])
+        ]
         for read in ("read1", "read2"):
             if not Path(plate[read]).is_file():
                 faults.append(f"plate {plate['label']}: {read} not found: {plate[read]}")
@@ -96,8 +113,17 @@ def check(settings: dict[str, Any]) -> list[str]:
     if settings["md5"] and not Path(settings["md5"]).is_file():
         faults.append(f"md5 not found: {settings['md5']}")
     faults += check_reference(settings["reference"])
-    faults += check_barcode_table(Path(settings["barcodes"]), settings["barcode_length"])
-    return faults
+    barcode_faults, warnings = check_barcode_table(
+        Path(settings["barcodes"]), settings["barcode_length"]
+    )
+    return faults + barcode_faults, warnings
+
+
+def check_length(key: str, value: object) -> list[str]:
+    """Return a fault when `value` is not a whole number of at least `LEAST[key]`."""
+    if type(value) is int and value >= LEAST[key]:
+        return []
+    return [f"{key} must be a whole number of {LEAST[key]} or more, not {value}"]
 
 
 def check_reference(reference: dict[str, str]) -> list[str]:
@@ -141,12 +167,13 @@ def check_annotation(gtf: Path, index: Path) -> list[str]:
     return []
 
 
-def check_barcode_table(path: Path, length: int) -> list[str]:
-    """Return the faults of a barcode table, each naming its line."""
+def check_barcode_table(path: Path, length: int) -> tuple[list[str], list[str]]:
+    """Return the faults of a barcode table, each naming its line, and its warnings."""
     if not path.is_file():
-        return [f"barcodes not found: {path}"]
+        return [f"barcodes not found: {path}"], []
     faults = []
     wells, barcodes = set(), set()
+    usable = []
     for number, fields in barcode_rows(path):
         where = f"barcodes {path}, line {number}"
         if len(fields) != 2:
@@ -159,11 +186,35 @@ def check_barcode_table(path: Path, length: int) -> list[str]:
             faults.append(f"{where}: duplicate well barcode {barcode}")
         wells.add(well)
         barcodes.add(barcode)
-        if set(barcode) - set("ACGT"):
+        only_acgt = set(barcode) <= set("ACGT")
+        if not only_acgt:
             faults.append(f"{where}: well barcode {barcode} has a base other than A, C, G or T")
         if len(barcode) != length:
             faults.append(f"{where}: well barcode {barcode} has {len(barcode)} bases, not {length}")
-    return faults
+        elif only_acgt:
+            usable.append((well, barcode))
+    return faults, warn_one_base_apart(usable)
+
+
+def warn_one_base_apart(wells: list[tuple[str, str]]) -> list[str]:
+    """Return a warning for each pair of wells whose barcodes are one base apart.
+
+    One-mismatch matching cannot tell which well a read with one sequencing error came from.
+    """
+    warnings = []
+    seen: dict[str, str] = {}
+    for well, barcode in wells:
+        for position, base in enumerate(barcode):
+            for other in "ACGT".replace(base, ""):
+                near = barcode[:position] + other + barcode[position + 1 :]
+                if near in seen:
+                    warnings.append(
+                        f"Warning: wells {seen[near]} ({near}) and {well} ({barcode}) have well"
+                        " barcodes one base apart, so one sequencing error turns one into the"
+                        " other and reads can cross between the two wells."
+                    )
+        seen.setdefault(barcode, well)
+    return warnings
 
 
 def barcode_rows(path: Path) -> list[tuple[int, list[str]]]:

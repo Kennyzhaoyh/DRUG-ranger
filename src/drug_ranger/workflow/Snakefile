@@ -92,6 +92,7 @@ rule starsolo:
         prefix="work/plates/{plate}/",
         gzipped=gzipped,
         umi_start=BARCODE + 1,
+        tail=lambda wildcards: PLATES[wildcards.plate]["tail_length"],
     log:
         "work/logs/starsolo.{plate}.log",
     shell:
@@ -99,7 +100,7 @@ rule starsolo:
         # Read 1 runs on past the UMI, so `--soloBarcodeReadLength 0` skips its length check.
         "mkdir -p {params.prefix} && STAR --runThreadN {threads} --genomeDir {input.index}"
         " --readFilesIn {input.read2} {input.read1} {params.gzipped}"
-        " --clip5pNbases {config[tail_length]}"
+        " --clip5pNbases {params.tail}"
         " --soloType CB_UMI_Simple --soloCBwhitelist {input.whitelist}"
         " --soloCBstart 1 --soloCBlen {BARCODE}"
         " --soloUMIstart {params.umi_start} --soloUMIlen {UMI}"

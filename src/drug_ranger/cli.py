@@ -33,10 +33,14 @@ def run(
 ) -> None:
     """Align and count every plate in CONFIG, and write the count matrix to its output folder."""
     try:
-        settings = _config.load(config)
+        settings, warnings = _config.load(config)
     except _config.ConfigError as error:
+        for warning in error.warnings:
+            typer.echo(warning, err=True)
         typer.echo(f"Config error in {config}:\n{error}", err=True)
         raise typer.Exit(1) from None
+    for warning in warnings:
+        typer.echo(warning, err=True)
     output = Path(settings["output"])
     (output / "work").mkdir(parents=True, exist_ok=True)
     with (output / "work" / "run.lock").open("w") as lock:
