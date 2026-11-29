@@ -72,7 +72,8 @@ DRUG-ranger reads a relative path from the folder that holds the config, not fro
 you run the command in.
 
 If you already have a STAR index, give `index` in place of `fasta`. The index must be one built
-with the GTF you give, because the count matrix takes its genes from the index:
+with the GTF you give, because the count matrix takes its genes from the index. The run checks
+this, and stops if the two have different genes:
 
 ```yaml
 reference:
@@ -101,7 +102,12 @@ and a record of how the matrix was made are next to it.
 ## Resume a stopped run
 
 To resume a run that stopped, run the same command again. Snakemake, the workflow engine that
-DRUG-ranger starts, reuses every step that finished and runs only the rest.
+DRUG-ranger starts, reuses every step that finished and runs only the rest. This works even if
+the run was killed, for example by a cluster time limit. A step that was cut off part way runs
+again from its start.
+
+Only one run at a time can use an output folder. If you start a second run while the first is
+still going, the second stops at once and says that another run is using the folder.
 
 A run that built its own STAR index keeps it in `work/index` under the output folder. To use
 that index in a later run, give its path as `index` in the later run's config.

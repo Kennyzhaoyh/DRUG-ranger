@@ -46,3 +46,9 @@ _Avoid_: low-complexity prefix
 **Count matrix**:
 The table of molecule counts, after UMI deduplication, with genes as rows and wells as columns.
 _Avoid_: expression matrix
+
+**STAR index**:
+The folder of genome files that the STAR aligner reads, built from a genome FASTA and a GTF. It
+holds the genes the count matrix has rows for. It has nothing to do with the Illumina index
+that sets the plates apart, which this glossary calls a plate.
+_Avoid_: index, genome index, reference

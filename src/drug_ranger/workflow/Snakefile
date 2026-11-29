@@ -10,8 +10,6 @@ PLATES = {plate["label"]: plate for plate in config["plates"]}
 REFERENCE = config["reference"]
 BARCODE = config["barcode_length"]
 UMI = config["umi_length"]
-#: An existing STAR index when the config names one; otherwise one is built from the FASTA.
-INDEX = REFERENCE.get("index", "work/index")
 
 
 rule all:
@@ -47,7 +45,11 @@ rule whitelist:
         Path(output[0]).write_text("".join(f"{barcode}\n" for _, barcode in wells))
 
 
-if "index" not in REFERENCE:
+# An existing STAR index when the config names one; otherwise one is built from the FASTA.
+if "index" in REFERENCE:
+    INDEX = REFERENCE["index"]
+else:
+    INDEX = "work/index"
 
     rule index:
         input:
@@ -55,7 +57,7 @@ if "index" not in REFERENCE:
             gtf=REFERENCE["gtf"],
             md5="work/md5.ok",
         output:
-            directory("work/index"),
+            directory(INDEX),
         threads: workflow.cores
         params:
             sa_bases=lambda wildcards, input: counts.sa_index_nbases(
@@ -83,7 +85,7 @@ rule starsolo:
         read2=lambda wildcards: PLATES[wildcards.plate]["read2"],
     output:
         raw=directory("work/plates/{plate}/Solo.out/Gene/raw"),
-        cells="work/plates/{plate}/Solo.out/Gene/CellReads.stats",
+        stats="work/plates/{plate}/Solo.out/Gene/CellReads.stats",
         summary="work/plates/{plate}/Solo.out/Gene/Summary.csv",
     threads: workflow.cores
     params:
@@ -109,7 +111,7 @@ rule starsolo:
 rule count_matrix:
     input:
         barcodes=config["barcodes"],
-        solo=expand("work/plates/{plate}/Solo.out/Gene/raw", plate=PLATES),
+        solo=expand(rules.starsolo.output.raw, plate=PLATES),
     output:
         "counts.tsv",
     run:
@@ -120,11 +122,11 @@ rule count_matrix:
 rule qc:
     input:
         barcodes=config["barcodes"],
-        cells=expand("work/plates/{plate}/Solo.out/Gene/CellReads.stats", plate=PLATES),
-        summary=expand("work/plates/{plate}/Solo.out/Gene/Summary.csv", plate=PLATES),
+        stats=expand(rules.starsolo.output.stats, plate=PLATES),
+        summary=expand(rules.starsolo.output.summary, plate=PLATES),
     output:
         wells="qc_wells.tsv",
         plates="qc_plates.tsv",
     run:
-        plates = [(label, Path(cells).parent) for label, cells in zip(PLATES, input.cells)]
+        plates = [(label, Path(stats).parent) for label, stats in zip(PLATES, input.stats)]
         counts.write_qc(plates, Path(input.barcodes), Path(output.wells), Path(output.plates))
