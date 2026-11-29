@@ -9,6 +9,7 @@ from drug_ranger import counts, md5
 PLATES = {plate["label"]: plate for plate in config["plates"]}
 REFERENCE = config["reference"]
 BARCODE = config["barcode_length"]
+SKIP = config["barcode_skip"]
 UMI = config["umi_length"]
 
 
@@ -40,9 +41,12 @@ rule whitelist:
         "work/md5.ok",
     output:
         "work/whitelist.txt",
+    params:
+        skip=SKIP,
     run:
         wells = counts.read_barcode_table(Path(input[0]))
-        Path(output[0]).write_text("".join(f"{barcode}\n" for _, barcode in wells))
+        lines = "".join(f"{barcode[params.skip :]}\n" for _, barcode in wells)
+        Path(output[0]).write_text(lines)
 
 
 # An existing STAR index when the config names one; otherwise one is built from the FASTA.
@@ -91,6 +95,8 @@ rule starsolo:
     params:
         prefix="work/plates/{plate}/",
         gzipped=gzipped,
+        barcode_start=SKIP + 1,
+        matched_length=BARCODE - SKIP,
         umi_start=BARCODE + 1,
         tail=lambda wildcards: PLATES[wildcards.plate]["tail_length"],
     log:
@@ -102,7 +108,7 @@ rule starsolo:
         " --readFilesIn {input.read2} {input.read1} {params.gzipped}"
         " --clip5pNbases {params.tail}"
         " --soloType CB_UMI_Simple --soloCBwhitelist {input.whitelist}"
-        " --soloCBstart 1 --soloCBlen {BARCODE}"
+        " --soloCBstart {params.barcode_start} --soloCBlen {params.matched_length}"
         " --soloUMIstart {params.umi_start} --soloUMIlen {UMI}"
         " --soloBarcodeReadLength 0 --soloFeatures Gene --soloStrand Forward"
         " --soloCellFilter None --soloCellReadStats Standard --outSAMtype None"
@@ -115,9 +121,11 @@ rule count_matrix:
         solo=expand(rules.starsolo.output.raw, plate=PLATES),
     output:
         "counts.tsv",
+    params:
+        skip=SKIP,
     run:
         plates = [(label, Path(solo)) for label, solo in zip(PLATES, input.solo)]
-        counts.write_count_matrix(plates, Path(input.barcodes), Path(output[0]))
+        counts.write_count_matrix(plates, Path(input.barcodes), Path(output[0]), params.skip)
 
 
 rule qc:
@@ -128,6 +136,9 @@ rule qc:
     output:
         wells="qc_wells.tsv",
         plates="qc_plates.tsv",
+    params:
+        skip=SKIP,
     run:
         plates = [(label, Path(stats).parent) for label, stats in zip(PLATES, input.stats)]
-        counts.write_qc(plates, Path(input.barcodes), Path(output.wells), Path(output.plates))
+        out = Path(output.wells), Path(output.plates)
+        counts.write_qc(plates, Path(input.barcodes), *out, params.skip)

@@ -32,6 +32,7 @@ A relative path in the config is read from the folder that holds the config.
 | `barcode_length` | no | The length of the well barcode, in bases. The default is `10`. |
 | `umi_length` | no | The length of the UMI, in bases. The default is `10`. |
 | `tail_length` | no | The length of the adaptase tail, in bases. Use `0` when read 2 has no adaptase tail. A plate can set its own. The default is `10`. |
+| `barcode_skip` | no | The bases at the start of each well barcode that the run skips, in read 1 and in the barcode table. Set it when read 1 has `N` at its first bases. The default is `0`. |
 
 ### `reference`
 
@@ -62,6 +63,9 @@ be plain.
 DRUG-ranger supports one read layout:
 
 - Read 1 starts with the well barcode, then the UMI. The bases after the UMI are not used.
+- When the sequencer gave no base at the first positions of read 1, `barcode_skip` skips that
+  many bases of each well barcode, and the run matches wells on the rest. The UMI still starts
+  right after the whole barcode.
 - Read 2 starts with the adaptase tail. The run clips the tail and aligns the rest. A tail
   length of `0` means read 2 has no adaptase tail, as in older libraries, and nothing is
   clipped.
@@ -82,8 +86,9 @@ line, and blank lines are skipped. Every plate uses the same table.
 - Each well barcode is unique.
 - A well barcode has only the bases `A`, `C`, `G` and `T`.
 - A well barcode is `barcode_length` bases long.
+- With `barcode_skip`, the well barcodes are still unique once their first bases are skipped.
 
-When two well barcodes differ at only one base, the run prints a warning that names both wells
+When two well barcodes differ at only one base, past any skipped bases, the run prints a warning that names both wells
 and their barcodes, then carries on. A read from one of these wells with a sequencing error at
 that base matches the other well's barcode exactly. So reads can cross between the two wells,
 and no later step can tell. Their counts may each hold some reads from the other. Barcodes two
@@ -168,6 +173,7 @@ line, writes nothing and exits with code `1`. Each message names the entry that 
 | A line has the wrong column count | `barcodes <path>, line 1: expected 2 columns, found 3` |
 | A well label appears twice | `barcodes <path>, line 3: duplicate well label W1` |
 | A well barcode appears twice | `barcodes <path>, line 3: duplicate well barcode ACGTACGTAC` |
+| Two well barcodes are the same past the skipped bases | `barcodes <path>, line 3: wells W1 and W3 have the same well barcode once its first 2 bases are skipped` |
 | A barcode has another base | `barcodes <path>, line 1: well barcode ACGTNCGTAC has a base other than A, C, G or T` |
 | A barcode has the wrong length | `barcodes <path>, line 1: well barcode ACGTACG has 7 bases, not 10` |
 | The config is empty | `the config is empty` |
@@ -178,6 +184,7 @@ line, writes nothing and exits with code `1`. Each message names the entry that 
 | A key is not one listed on this page | `unknown key: umi_lenght` |
 | `md5` is given with no value | `md5 is empty: give the md5 file, or leave out md5` |
 | A length is not a whole number above 0 | `umi_length must be a whole number above 0, not 0` |
+| `barcode_skip` is not less than `barcode_length` | `barcode_skip must be less than barcode_length, 10, not 10` |
 | A tail length is not a whole number of 0 or more | `plate A: tail_length must be a whole number of 0 or more, not -1` |
 | The md5 file is missing | `md5 not found: <path>` |
 | Only one FASTQ file of a plate is gzipped | `plate A: read1 and read2 must both be gzipped or both plain` |
