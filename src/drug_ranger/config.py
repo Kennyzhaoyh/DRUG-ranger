@@ -1,6 +1,7 @@
 """Read a run config into the form the workflow takes."""
 
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +22,8 @@ def load(path: Path) -> dict[str, Any]:
     """Return the config at `path`, with every path absolute and every length filled in.
 
     Relative paths are read against the folder that holds the config. Raises `ConfigError`
-    when the config fails a check.
+    when the config fails a check. Prints a warning to stderr for each pair of well barcodes
+    one base apart.
     """
     import yaml
 
@@ -147,6 +149,7 @@ def check_barcode_table(path: Path, length: int) -> list[str]:
         return [f"barcodes not found: {path}"]
     faults = []
     wells, barcodes = set(), set()
+    table = []
     for number, fields in barcode_rows(path):
         where = f"barcodes {path}, line {number}"
         if len(fields) != 2:
@@ -159,11 +162,35 @@ def check_barcode_table(path: Path, length: int) -> list[str]:
             faults.append(f"{where}: duplicate well barcode {barcode}")
         wells.add(well)
         barcodes.add(barcode)
-        if set(barcode) - set("ACGT"):
+        bases = set(barcode) <= set("ACGT")
+        if not bases:
             faults.append(f"{where}: well barcode {barcode} has a base other than A, C, G or T")
         if len(barcode) != length:
             faults.append(f"{where}: well barcode {barcode} has {len(barcode)} bases, not {length}")
+        elif bases:
+            table.append((well, barcode))
+    warn_one_base_apart(table)
     return faults
+
+
+def warn_one_base_apart(table: list[tuple[str, str]]) -> None:
+    """Print a warning to stderr for each pair of wells whose barcodes are one base apart.
+
+    One-mismatch matching cannot tell which well a read with one sequencing error came from.
+    """
+    seen: dict[str, str] = {}
+    for well, barcode in table:
+        for position, base in enumerate(barcode):
+            for other in "ACGT".replace(base, ""):
+                near = barcode[:position] + other + barcode[position + 1 :]
+                if near in seen:
+                    print(
+                        f"Warning: wells {seen[near]} ({near}) and {well} ({barcode}) have well"
+                        " barcodes one base apart, so one sequencing error turns one into the"
+                        " other and reads can cross between the two wells.",
+                        file=sys.stderr,
+                    )
+        seen.setdefault(barcode, well)
 
 
 def barcode_rows(path: Path) -> list[tuple[int, list[str]]]:
