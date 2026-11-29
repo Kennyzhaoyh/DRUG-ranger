@@ -8,6 +8,9 @@ from typing import Any
 #: Read-layout lengths, in bases, and their defaults.
 LENGTHS = {"barcode_length": 10, "umi_length": 10, "tail_length": 10}
 
+#: The least each length may be. A read 2 with no adaptase tail has a tail length of 0.
+LEAST = {"barcode_length": 1, "umi_length": 1, "tail_length": 0}
+
 REQUIRED = ("output", "barcodes", "reference", "plates")
 PLATE_KEYS = ("label", "read1", "read2")
 
@@ -39,6 +42,7 @@ def load(path: Path) -> dict[str, Any]:
     def absolute(value: str) -> str:
         return str(here / value)
 
+    tail = raw.get("tail_length", LENGTHS["tail_length"])
     settings = {
         **LENGTHS,
         **{key: raw[key] for key in LENGTHS if key in raw},
@@ -51,6 +55,7 @@ def load(path: Path) -> dict[str, Any]:
                 "label": plate["label"],
                 "read1": absolute(plate["read1"]),
                 "read2": absolute(plate["read2"]),
+                "tail_length": plate.get("tail_length", tail),
             }
             for plate in raw["plates"]
         ],
@@ -72,9 +77,7 @@ def check_keys(raw: object) -> list[str]:
     if "md5" in raw and raw["md5"] is None:
         faults.append("md5 is empty: give the md5 file, or leave out md5")
     for key in LENGTHS:
-        value = raw.get(key, 1)
-        if type(value) is not int or value < 1:
-            faults.append(f"{key} must be a whole number above 0, not {value}")
+        faults += check_length(key, raw.get(key, LENGTHS[key]))
     for number, plate in enumerate(raw.get("plates") or [], start=1):
         faults += [f"plate {number}: {key} is missing" for key in PLATE_KEYS if key not in plate]
     return faults
@@ -88,6 +91,10 @@ def check(settings: dict[str, Any]) -> list[str]:
         if plate["label"] in labels:
             faults.append(f"duplicate plate label: {plate['label']}")
         labels.add(plate["label"])
+        faults += [
+            f"plate {plate['label']}: {fault}"
+            for fault in check_length("tail_length", plate["tail_length"])
+        ]
         for read in ("read1", "read2"):
             if not Path(plate[read]).is_file():
                 faults.append(f"plate {plate['label']}: {read} not found: {plate[read]}")
@@ -100,6 +107,14 @@ def check(settings: dict[str, Any]) -> list[str]:
     faults += check_reference(settings["reference"])
     faults += check_barcode_table(Path(settings["barcodes"]), settings["barcode_length"])
     return faults
+
+
+def check_length(key: str, value: object) -> list[str]:
+    """Return a fault when `value` is not a whole number of at least `LEAST[key]`."""
+    if type(value) is int and value >= LEAST[key]:
+        return []
+    least = "above 0" if LEAST[key] else "of 0 or more"
+    return [f"{key} must be a whole number {least}, not {value}"]
 
 
 def check_reference(reference: dict[str, str]) -> list[str]:

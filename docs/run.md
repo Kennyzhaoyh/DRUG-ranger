@@ -84,6 +84,23 @@ reference:
 If your files came without an md5 file, leave out `md5`. The run then logs a warning and checks
 no file.
 
+Read 2 starts with an adaptase tail of 10 bases, which the run clips before it aligns read 2. If
+your library has no adaptase tail, as in older libraries, set `tail_length: 0`. To mix older and
+current plates in one run, set `tail_length` on each plate that differs from the rest:
+
+```yaml
+plates:
+  - label: A
+    read1: fastq/A_R1.fastq.gz
+    read2: fastq/A_R2.fastq.gz
+    tail_length: 0
+  - label: B
+    read1: fastq/B_R1.fastq.gz
+    read2: fastq/B_R2.fastq.gz
+```
+
+Here plate A has no tail, and plate B takes the default of 10 bases.
+
 ## Run it
 
 Give the config and the number of CPU cores to use:
