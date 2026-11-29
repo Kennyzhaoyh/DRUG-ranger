@@ -10,7 +10,6 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from drug_ranger import __version__
 from drug_ranger.cli import app
 from runs import CONFIG, write_run
 
@@ -166,7 +165,11 @@ def test_an_existing_index_is_reused_and_recorded(tmp_path: Path) -> None:
     assert (out / "counts.tsv").read_text() == EXPECTED
     assert (out / "provenance" / "config.yaml").read_text() == config.read_text()
     versions = (out / "provenance" / "versions.tsv").read_text()
-    assert f"DRUG-ranger\t{__version__}\n" in versions
+    # The commit of this checkout, which is the code that ran, whatever was installed.
+    git = ["git", "rev-parse", "HEAD"]
+    tests = Path(__file__).parent
+    head = subprocess.run(git, cwd=tests, capture_output=True, text=True, check=True).stdout.strip()
+    assert re.search(rf"^DRUG-ranger\t(\S+-g)?{head}(-dirty)?$", versions, re.MULTILINE), versions
     assert re.search(r"^STAR\t\d+\.\d+\.\w+$", versions, re.MULTILINE), versions
 
 

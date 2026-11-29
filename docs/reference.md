@@ -156,6 +156,11 @@ One row per plate, in config order.
 
 Two rows with no header: `DRUG-ranger` and its version, then `STAR` and its version.
 
+When DRUG-ranger runs from a git clone, its version is the commit that ran, so it stays right
+after a `git pull`. It reads as `git describe` prints it: the full commit, after the newest tag
+once there is one, and `-dirty` at the end when a file of the clone was edited but not
+committed. Otherwise it is the installed version.
+
 ## Errors
 
 The command checks the config before any step starts. On a fault it prints every fault, one per
