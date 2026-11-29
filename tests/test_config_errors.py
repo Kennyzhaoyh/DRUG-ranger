@@ -64,9 +64,10 @@ def test_two_barcodes_one_base_apart_warn_naming_both_wells(tmp_path: Path) -> N
     code, output = run(config)
 
     assert code != 0
-    assert "W1 (ACGTACGTAC)" in output
-    assert "W3 (ACGTACGTAA)" in output
-    assert "W2" not in output
+    warnings = [line for line in output.splitlines() if line.startswith("Warning:")]
+    assert len(warnings) == 1
+    assert "W1 (ACGTACGTAC)" in warnings[0]
+    assert "W3 (ACGTACGTAA)" in warnings[0]
 
 
 def reference(**files: str) -> dict[str, object]:
@@ -104,7 +105,16 @@ def reference(**files: str) -> dict[str, object]:
         ),
         (BARCODES, {**CONFIG, "md5": None}, "md5 is empty: give the md5 file, or leave out md5"),
         (BARCODES, {**CONFIG, "umi_lenght": 12}, "unknown key: umi_lenght"),
-        (BARCODES, {**CONFIG, "umi_length": 0}, "umi_length must be a whole number above 0, not 0"),
+        (
+            BARCODES,
+            {**CONFIG, "plates": [{**PLATE, "tail_lenght": 0}]},
+            "plate A: unknown key: tail_lenght",
+        ),
+        (
+            BARCODES,
+            {**CONFIG, "umi_length": 0},
+            "umi_length must be a whole number of 1 or more, not 0",
+        ),
         (
             BARCODES,
             {**CONFIG, "tail_length": "ten"},
@@ -144,6 +154,7 @@ def reference(**files: str) -> dict[str, object]:
         "missing plate key",
         "md5 null",
         "unknown key",
+        "unknown plate key",
         "zero length",
         "length not a number",
         "negative plate tail length",
