@@ -84,8 +84,8 @@ reference:
 If your files came without an md5 file, leave out `md5`. The run then logs a warning and checks
 no file.
 
-Read 2 starts with an adaptase tail of 10 bases, which the run clips before it aligns read 2. If
-your library has no adaptase tail, as in older libraries, set `tail_length: 0`. To mix older and
+Read 2 starts with an adaptase tail of 10 bases, which the run clips before it aligns read 2.
+Older library methods add no adaptase tail; for those, set `tail_length: 0`. To mix older and
 current plates in one run, set `tail_length` on each plate that differs from the rest:
 
 ```yaml
