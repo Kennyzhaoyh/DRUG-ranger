@@ -40,7 +40,7 @@ aligned.
 
 **Adaptase tail**:
 The bases that the adaptase adds to the start of read 2 during library preparation. They are not
-transcript sequence.
+transcript sequence. Some library methods add none, and then its length is 0.
 _Avoid_: low-complexity prefix
 
 **Count matrix**:
