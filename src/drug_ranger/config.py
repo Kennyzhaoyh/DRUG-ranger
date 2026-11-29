@@ -1,29 +1,47 @@
 """Read a run config into the form the workflow takes."""
 
+import re
 from pathlib import Path
 from typing import Any
 
 #: Read-layout lengths, in bases, and their defaults.
 LENGTHS = {"barcode_length": 10, "umi_length": 10, "tail_length": 10}
 
+REQUIRED = ("output", "barcodes", "reference", "plates")
+PLATE_KEYS = ("label", "read1", "read2")
+
+GENE_ID = re.compile(r'gene_id "?([^";\s]+)')
+
+
+class ConfigError(ValueError):
+    """The config has faults, one per line of the message, each naming its entry."""
+
 
 def load(path: Path) -> dict[str, Any]:
     """Return the config at `path`, with every path absolute and every length filled in.
 
-    Relative paths are read against the folder that holds the config.
+    Relative paths are read against the folder that holds the config. Raises `ConfigError`
+    when the config fails a check.
     """
     import yaml
 
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    try:
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as error:
+        raise ConfigError(f"the config is not valid YAML: {error}") from None
+    faults = check_keys(raw)
+    if faults:
+        raise ConfigError("\n".join(faults))
     here = path.resolve().parent
 
     def absolute(value: str) -> str:
         return str(here / value)
 
-    return {
+    settings = {
         **LENGTHS,
         **{key: raw[key] for key in LENGTHS if key in raw},
         "output": absolute(raw["output"]),
+        "md5": absolute(raw["md5"]) if "md5" in raw else None,
         "barcodes": absolute(raw["barcodes"]),
         "reference": {key: absolute(value) for key, value in raw["reference"].items()},
         "plates": [
@@ -35,3 +53,120 @@ def load(path: Path) -> dict[str, Any]:
             for plate in raw["plates"]
         ],
     }
+    faults = check(settings)
+    if faults:
+        raise ConfigError("\n".join(faults))
+    return settings
+
+
+def check_keys(raw: object) -> list[str]:
+    """Return one message per fault in the keys and lengths of a config as read from YAML."""
+    if raw is None:
+        return ["the config is empty"]
+    if not isinstance(raw, dict):
+        return ["the config is not a mapping of keys to values"]
+    faults = [f"{key} is missing" for key in REQUIRED if key not in raw]
+    faults += [f"unknown key: {key}" for key in raw if key not in (*REQUIRED, "md5", *LENGTHS)]
+    if "md5" in raw and raw["md5"] is None:
+        faults.append("md5 is empty: give the md5 file, or leave out md5")
+    for key in LENGTHS:
+        value = raw.get(key, 1)
+        if type(value) is not int or value < 1:
+            faults.append(f"{key} must be a whole number above 0, not {value}")
+    for number, plate in enumerate(raw.get("plates") or [], start=1):
+        faults += [f"plate {number}: {key} is missing" for key in PLATE_KEYS if key not in plate]
+    return faults
+
+
+def check(settings: dict[str, Any]) -> list[str]:
+    """Return one message per fault in a loaded config."""
+    faults = []
+    labels = set()
+    for plate in settings["plates"]:
+        if plate["label"] in labels:
+            faults.append(f"duplicate plate label: {plate['label']}")
+        labels.add(plate["label"])
+        for read in ("read1", "read2"):
+            if not Path(plate[read]).is_file():
+                faults.append(f"plate {plate['label']}: {read} not found: {plate[read]}")
+        if plate["read1"].endswith(".gz") != plate["read2"].endswith(".gz"):
+            faults.append(
+                f"plate {plate['label']}: read1 and read2 must both be gzipped or both plain"
+            )
+    if settings["md5"] and not Path(settings["md5"]).is_file():
+        faults.append(f"md5 not found: {settings['md5']}")
+    faults += check_reference(settings["reference"])
+    faults += check_barcode_table(Path(settings["barcodes"]), settings["barcode_length"])
+    return faults
+
+
+def check_reference(reference: dict[str, str]) -> list[str]:
+    """Return the faults of a reference block: a `gtf`, and either a `fasta` or an `index`."""
+    faults = []
+    if "gtf" not in reference:
+        faults.append("reference: gtf is missing")
+    sources = [key for key in ("fasta", "index") if key in reference]
+    if not sources:
+        faults.append("reference: give fasta or index; neither is given")
+    elif len(sources) > 1:
+        faults.append("reference: give fasta or index, not both")
+    for key, value in reference.items():
+        if not Path(value).exists():
+            faults.append(f"reference {key} not found: {value}")
+    if not faults and "index" in reference:
+        faults += check_annotation(Path(reference["gtf"]), Path(reference["index"]))
+    return faults
+
+
+def check_annotation(gtf: Path, index: Path) -> list[str]:
+    """Return a fault when the GTF's genes are not the ones the STAR index was built with.
+
+    STAR keeps those in `geneInfo.tab`, and leaves out genes on chromosomes the index lacks.
+    """
+    info = index / "geneInfo.tab"
+    if not info.is_file():
+        return [f"STAR index {index} has no genes: build it with --sjdbGTFfile"]
+    indexed = {line.split("\t")[0] for line in info.read_text().splitlines()[1:]}
+    chromosomes = set((index / "chrName.txt").read_text().split())
+    genes = set()
+    with gtf.open(encoding="utf-8") as lines:
+        for line in lines:
+            fields = line.split("\t", 8)
+            if len(fields) == 9 and fields[2] == "exon" and fields[0] in chromosomes:
+                gene = GENE_ID.search(fields[8])
+                if gene:
+                    genes.add(gene[1])
+    if genes != indexed:
+        return [f"reference: gtf {gtf} has other genes than STAR index {index}"]
+    return []
+
+
+def check_barcode_table(path: Path, length: int) -> list[str]:
+    """Return the faults of a barcode table, each naming its line."""
+    if not path.is_file():
+        return [f"barcodes not found: {path}"]
+    faults = []
+    wells, barcodes = set(), set()
+    for number, fields in barcode_rows(path):
+        where = f"barcodes {path}, line {number}"
+        if len(fields) != 2:
+            faults.append(f"{where}: expected 2 columns, found {len(fields)}")
+            continue
+        well, barcode = fields
+        if well in wells:
+            faults.append(f"{where}: duplicate well label {well}")
+        if barcode in barcodes:
+            faults.append(f"{where}: duplicate well barcode {barcode}")
+        wells.add(well)
+        barcodes.add(barcode)
+        if set(barcode) - set("ACGT"):
+            faults.append(f"{where}: well barcode {barcode} has a base other than A, C, G or T")
+        if len(barcode) != length:
+            faults.append(f"{where}: well barcode {barcode} has {len(barcode)} bases, not {length}")
+    return faults
+
+
+def barcode_rows(path: Path) -> list[tuple[int, list[str]]]:
+    """Return each line of a barcode table that is not blank, as its line number and fields."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [(number, line.split()) for number, line in enumerate(lines, start=1) if line.strip()]

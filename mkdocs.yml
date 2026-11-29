@@ -18,6 +18,8 @@ site_description: "A Python package for building DRUG-seq workflows."
 # rule `agent-docs-unpublished` fails the build if you do.
 nav:
   - Home: index.md
+  - Run DRUG-ranger: run.md
+  - Config and output reference: reference.md
   - API reference: api.md
 
 # What `--strict` catches. Every row was built against the pinned zensical and watched, not

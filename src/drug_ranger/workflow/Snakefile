@@ -1,9 +1,10 @@
 # From raw FASTQ to a gene-by-well count matrix: one STARsolo run per plate (ADR 0001).
 # `drug_ranger run` writes the config, with absolute paths, and starts this in the output folder.
 
+import sys
 from pathlib import Path
 
-from drug_ranger import counts
+from drug_ranger import counts, md5
 
 PLATES = {plate["label"]: plate for plate in config["plates"]}
 REFERENCE = config["reference"]
@@ -14,11 +15,29 @@ UMI = config["umi_length"]
 rule all:
     input:
         "counts.tsv",
+        "qc_wells.tsv",
+        "qc_plates.tsv",
+
+
+# Every other rule depends on this one, so a FASTQ that fails it is never aligned.
+rule md5:
+    input:
+        fastqs=[plate[read] for plate in config["plates"] for read in ("read1", "read2")],
+        md5=config["md5"] or [],
+    output:
+        touch("work/md5.ok"),
+    run:
+        if input.md5:
+            md5.check(Path(input.md5), [Path(fastq) for fastq in input.fastqs])
+        else:
+            warning = "Warning: no md5 file in the config, so the FASTQ files are not checked."
+            print(warning, file=sys.stderr)
 
 
 rule whitelist:
     input:
         config["barcodes"],
+        "work/md5.ok",
     output:
         "work/whitelist.txt",
     run:
@@ -26,24 +45,31 @@ rule whitelist:
         Path(output[0]).write_text("".join(f"{barcode}\n" for _, barcode in wells))
 
 
-rule index:
-    input:
-        fasta=REFERENCE["fasta"],
-        gtf=REFERENCE["gtf"],
-    output:
-        directory("work/index"),
-    threads: workflow.cores
-    params:
-        sa_bases=lambda wildcards, input: counts.sa_index_nbases(
-            counts.genome_length(Path(input.fasta))
-        ),
-    log:
-        "work/logs/index.log",
-    shell:
-        "mkdir -p {output} && STAR --runMode genomeGenerate --runThreadN {threads}"
-        " --genomeDir {output} --genomeFastaFiles {input.fasta} --sjdbGTFfile {input.gtf}"
-        " --genomeSAindexNbases {params.sa_bases} --outFileNamePrefix work/logs/index."
-        " > {log} 2>&1"
+# An existing STAR index when the config names one; otherwise one is built from the FASTA.
+if "index" in REFERENCE:
+    INDEX = REFERENCE["index"]
+else:
+    INDEX = "work/index"
+
+    rule index:
+        input:
+            fasta=REFERENCE["fasta"],
+            gtf=REFERENCE["gtf"],
+            md5="work/md5.ok",
+        output:
+            directory(INDEX),
+        threads: workflow.cores
+        params:
+            sa_bases=lambda wildcards, input: counts.sa_index_nbases(
+                counts.genome_length(Path(input.fasta))
+            ),
+        log:
+            "work/logs/index.log",
+        shell:
+            "mkdir -p {output} && STAR --runMode genomeGenerate --runThreadN {threads}"
+            " --genomeDir {output} --genomeFastaFiles {input.fasta} --sjdbGTFfile {input.gtf}"
+            " --genomeSAindexNbases {params.sa_bases} --outFileNamePrefix work/logs/index."
+            " > {log} 2>&1"
 
 
 def gzipped(wildcards):
@@ -53,12 +79,14 @@ def gzipped(wildcards):
 
 rule starsolo:
     input:
-        index="work/index",
+        index=INDEX,
         whitelist="work/whitelist.txt",
         read1=lambda wildcards: PLATES[wildcards.plate]["read1"],
         read2=lambda wildcards: PLATES[wildcards.plate]["read2"],
     output:
-        directory("work/plates/{plate}/Solo.out/Gene/raw"),
+        raw=directory("work/plates/{plate}/Solo.out/Gene/raw"),
+        stats="work/plates/{plate}/Solo.out/Gene/CellReads.stats",
+        summary="work/plates/{plate}/Solo.out/Gene/Summary.csv",
     threads: workflow.cores
     params:
         prefix="work/plates/{plate}/",
@@ -76,16 +104,29 @@ rule starsolo:
         " --soloCBstart 1 --soloCBlen {BARCODE}"
         " --soloUMIstart {params.umi_start} --soloUMIlen {UMI}"
         " --soloBarcodeReadLength 0 --soloFeatures Gene --soloStrand Forward"
-        " --soloCellFilter None --outSAMtype None"
+        " --soloCellFilter None --soloCellReadStats Standard --outSAMtype None"
         " --outFileNamePrefix {params.prefix} > {log} 2>&1"
 
 
 rule count_matrix:
     input:
         barcodes=config["barcodes"],
-        solo=expand("work/plates/{plate}/Solo.out/Gene/raw", plate=PLATES),
+        solo=expand(rules.starsolo.output.raw, plate=PLATES),
     output:
         "counts.tsv",
     run:
         plates = [(label, Path(solo)) for label, solo in zip(PLATES, input.solo)]
         counts.write_count_matrix(plates, Path(input.barcodes), Path(output[0]))
+
+
+rule qc:
+    input:
+        barcodes=config["barcodes"],
+        stats=expand(rules.starsolo.output.stats, plate=PLATES),
+        summary=expand(rules.starsolo.output.summary, plate=PLATES),
+    output:
+        wells="qc_wells.tsv",
+        plates="qc_plates.tsv",
+    run:
+        plates = [(label, Path(stats).parent) for label, stats in zip(PLATES, input.stats)]
+        counts.write_qc(plates, Path(input.barcodes), Path(output.wells), Path(output.plates))
