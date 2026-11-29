@@ -72,7 +72,8 @@ DRUG-ranger reads a relative path from the folder that holds the config, not fro
 you run the command in.
 
 If you already have a STAR index, give `index` in place of `fasta`. The index must be one built
-with the GTF you give, because the count matrix takes its genes from the index:
+with the GTF you give, because the count matrix takes its genes from the index. The run checks
+this, and stops if the two have different genes:
 
 ```yaml
 reference:

@@ -39,7 +39,7 @@ A relative path in the config is read from the folder that holds the config.
 | --- | --- |
 | `gtf` | The gene annotation, a GTF file. Always required. |
 | `fasta` | The genome, an uncompressed FASTA file. The run builds a STAR index from it and the GTF. |
-| `index` | An existing STAR index folder, built with the same GTF. The run uses it as it is. |
+| `index` | An existing STAR index folder, built with the same GTF. The run checks that the two have the same genes, then uses the index as it is. |
 
 Give exactly one of `fasta` and `index`.
 
@@ -160,6 +160,18 @@ line, writes nothing and exits with code `1`. Each message names the entry that 
 | A well barcode appears twice | `barcodes <path>, line 3: duplicate well barcode ACGTACGTAC` |
 | A barcode has another base | `barcodes <path>, line 1: well barcode ACGTNCGTAC has a base other than A, C, G or T` |
 | A barcode has the wrong length | `barcodes <path>, line 1: well barcode ACGTACG has 7 bases, not 10` |
+| The config is empty | `the config is empty` |
+| The config is a list or a single value | `the config is not a mapping of keys to values` |
+| The config is not valid YAML | `the config is not valid YAML: <details>` |
+| A required key is missing | `barcodes is missing` |
+| A plate entry has no `label`, `read1` or `read2` | `plate 1: read2 is missing` |
+| A key is not one listed on this page | `unknown key: umi_lenght` |
+| `md5` is given with no value | `md5 is empty: give the md5 file, or leave out md5` |
+| A length is not a whole number above 0 | `umi_length must be a whole number above 0, not 0` |
+| The md5 file is missing | `md5 not found: <path>` |
+| Only one FASTQ file of a plate is gzipped | `plate A: read1 and read2 must both be gzipped or both plain` |
+| The GTF has other genes than the index | `reference: gtf <path> has other genes than STAR index <path>` |
+| The index was built without a GTF | `STAR index <path> has no genes: build it with --sjdbGTFfile` |
 
 The md5 check is the first step, and no alignment starts until it passes. It fails, names the
 files and stops the run in two cases:
