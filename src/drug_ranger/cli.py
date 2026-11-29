@@ -12,6 +12,7 @@ import typer
 
 from drug_ranger import __version__ as _package_version
 from drug_ranger import config as _config
+from drug_ranger.provenance import code_version
 
 #: What `[project.scripts]` registers. Typer builds the parser from the signatures below, so
 #: a verb is a function and its help is the docstring.
@@ -64,9 +65,9 @@ def start(config: Path, settings: dict[str, object], output: Path, cores: int) -
     (output / "provenance").mkdir(exist_ok=True)
     shutil.copyfile(config, output / "provenance" / "config.yaml")
     star = subprocess.run(["STAR", "--version"], capture_output=True, text=True, check=True)
-    (output / "provenance" / "versions.tsv").write_text(
-        f"DRUG-ranger\t{_package_version}\nSTAR\t{star.stdout.strip()}\n", encoding="utf-8"
-    )
+    versions = f"DRUG-ranger\t{code_version(Path(__file__).parent)}\n"
+    versions += f"STAR\t{star.stdout.strip()}\n"
+    (output / "provenance" / "versions.tsv").write_text(versions, encoding="utf-8")
     command = [sys.executable, "-m", "snakemake", "--snakefile", str(SNAKEFILE)]
     command += ["--configfile", str(resolved), "--directory", str(output), "--cores", str(cores)]
     command += ["--rerun-incomplete", "--nolock"]
