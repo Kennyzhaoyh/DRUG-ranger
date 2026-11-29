@@ -5,6 +5,7 @@ import random
 import re
 import subprocess
 from pathlib import Path
+from typing import Any
 
 from typer.testing import CliRunner
 
@@ -26,7 +27,8 @@ GENES = {"G1": ("+", 101, 600), "G2": ("-", 1001, 1500), "G3": ("+", 2001, 2500)
 #: Plate labels in config order, which is not alphabetical.
 PLATES = ["B", "A"]
 
-#: Molecules as (plate, read barcode, gene, UMI, sense, copies). Every copy is one read pair.
+#: Molecules as (plate, read barcode, gene, UMI, sense, copies), and the start of read 2 from
+#: the exon start when it is fixed. Every copy is one read pair.
 DESIGN = [
     ("A", "W1", "G1", "CAGTTGACCA", True, 3),  # duplicates of one molecule count once
     ("A", "W1", "G1", "GTCAAGTTGC", True, 1),
@@ -38,6 +40,7 @@ DESIGN = [
     ("A", "W2", "G2", "CTAGGTCAAC", True, 1),
     ("A", "W2", "G1", "AGTCCGATTG", False, 3),  # antisense: not counted
     ("A", "W2 mismatched", "G2", "TCAGGACTTA", True, 1),  # one mismatch: counted in W2
+    ("A", "W1", "G1", "TGCAGTCAGT", True, 1, -5),  # starts before the exon: counted only if clipped
     ("B", "W2", "G2", "GCTAGCTTAC", True, 2),
     ("B", "W3", "G1", "CAGTTGACCA", True, 1),
     ("B", "W3", "G2", "TGACCTAGGA", True, 1),
@@ -52,13 +55,14 @@ G2\t0\t1\t1\t1\t3\t0
 G3\t0\t0\t0\t0\t0\t0
 """
 
-#: Written by hand from the design; antisense reads map but are not assigned to a gene.
+#: Written by hand from the design; antisense reads, and the read past the exon, map but are
+#: not assigned to a gene.
 EXPECTED_WELLS = """\
 plate\twell\twell_barcode\treads\tuniquely_mapped\tassigned_to_genes\tmolecules\tgenes_detected
 B\tW1\tACGTACGTAC\t0\t0\t0\t0\t0
 B\tW2\tTGCATGCATG\t2\t2\t2\t1\t1
 B\tW3\tGATCCTAGGA\t2\t2\t2\t2\t2
-A\tW1\tACGTACGTAC\t8\t8\t6\t3\t2
+A\tW1\tACGTACGTAC\t9\t9\t6\t3\t2
 A\tW2\tTGCATGCATG\t8\t8\t5\t5\t2
 A\tW3\tGATCCTAGGA\t0\t0\t0\t0\t0
 """
@@ -67,10 +71,11 @@ A\tW3\tGATCCTAGGA\t0\t0\t0\t0\t0
 EXPECTED_PLATES = """\
 plate\treads\tvalid_barcode_share
 B\t5\t0.8
-A\t16\t1
+A\t17\t1
 """
 
-TAIL = "GTGTGTGTGT"
+#: The adaptase tail on read 2, by plate: plate A has none, as in older libraries.
+TAILS = {"A": "", "B": "GTGTGTGTGT"}
 INSERT = 60
 
 
@@ -90,16 +95,18 @@ def write_inputs(folder: Path) -> None:
     rng = random.Random(3)
     read1: dict[str, list[str]] = {plate: [] for plate in PLATES}
     read2: dict[str, list[str]] = {plate: [] for plate in PLATES}
-    for plate, barcode, gene, umi, sense, copies in DESIGN:
+    for plate, barcode, gene, umi, sense, copies, *offset in DESIGN:
         strand, start, end = GENES[gene]
         for _ in range(copies):
-            at = rng.randint(start - 1, end - INSERT)
+            at = start - 1 + offset[0] if offset else rng.randint(start - 1, end - INSERT)
             forward = genome[at : at + INSERT]
             reverse = forward.translate(COMPLEMENT)[::-1]
             transcript = forward if (strand == "+") == sense else reverse
             name = f"@read{len(read1[plate])}"
             read1[plate].append(f"{name}\n{READ_BARCODES[barcode]}{umi}{'T' * 30}\n+\n{'I' * 50}\n")
-            read2[plate].append(f"{name}\n{TAIL}{transcript}\n+\n{'I' * (10 + INSERT)}\n")
+            read2[plate].append(
+                f"{name}\n{TAILS[plate]}{transcript}\n+\n{'I' * len(TAILS[plate] + transcript)}\n"
+            )
     for plate in PLATES:
         for read, reads in [("read1", read1), ("read2", read2)]:
             with gzip.open(folder / f"{plate}_{read}.fastq.gz", "wt") as fastq:
@@ -108,10 +115,11 @@ def write_inputs(folder: Path) -> None:
 
 def write_config(folder: Path, reference: dict[str, str]) -> Path:
     """The synthetic run's config, with this reference, and its md5 file."""
-    plates = [
+    plates: list[dict[str, Any]] = [
         {"label": plate, "read1": f"{plate}_read1.fastq.gz", "read2": f"{plate}_read2.fastq.gz"}
         for plate in PLATES
     ]
+    plates[PLATES.index("A")]["tail_length"] = 0
     sums = [plate[read] for plate in plates for read in ("read1", "read2")]
     return write_run(folder, {**CONFIG, "reference": reference, "plates": plates}, sums)
 

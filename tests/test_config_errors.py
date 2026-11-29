@@ -96,7 +96,12 @@ def reference(**files: str) -> dict[str, object]:
         (
             BARCODES,
             {**CONFIG, "tail_length": "ten"},
-            "tail_length must be a whole number above 0, not ten",
+            "tail_length must be a whole number of 0 or more, not ten",
+        ),
+        (
+            BARCODES,
+            {**CONFIG, "plates": [{**PLATE, "tail_length": -1}]},
+            "plate A: tail_length must be a whole number of 0 or more, not -1",
         ),
         (BARCODES, {**CONFIG, "md5": "nowhere.txt"}, "md5 not found: "),
         (
@@ -129,6 +134,7 @@ def reference(**files: str) -> dict[str, object]:
         "unknown key",
         "zero length",
         "length not a number",
+        "negative plate tail length",
         "missing md5 file",
         "one read gzipped",
         "gtf not the index's",
