@@ -15,8 +15,8 @@ drug_ranger run CONFIG [--cores N]
 | `CONFIG` | The path to the run config, a YAML file. | none |
 | `--cores` | The most CPU cores to use at once. | `1` |
 
-The exit code is `0` when the run finishes, `1` on a config error, and Snakemake's exit code when
-a step fails.
+The exit code is `0` when the run finishes, `1` on a config error or when another run is using
+the output folder, and Snakemake's exit code when a step fails.
 
 ## Config keys
 
@@ -100,6 +100,7 @@ All paths are under the `output` folder.
 | `work/` | The files between steps, such as the STAR output of each plate. |
 | `work/index/` | The STAR index, when the run built one from `fasta`. |
 | `work/logs/` | The log of each STAR step. |
+| `work/run.lock` | The lock that keeps a second run out of the folder while a run is live. |
 | `.snakemake/` | Snakemake's own records of the run. |
 
 All tables are tab-separated, with a header line.
