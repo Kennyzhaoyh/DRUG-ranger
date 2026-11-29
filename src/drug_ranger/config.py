@@ -147,10 +147,7 @@ def check_barcode_table(path: Path, length: int) -> list[str]:
         return [f"barcodes not found: {path}"]
     faults = []
     wells, barcodes = set(), set()
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-        fields = line.split()
-        if not fields:
-            continue
+    for number, fields in barcode_rows(path):
         where = f"barcodes {path}, line {number}"
         if len(fields) != 2:
             faults.append(f"{where}: expected 2 columns, found {len(fields)}")
@@ -167,3 +164,9 @@ def check_barcode_table(path: Path, length: int) -> list[str]:
         if len(barcode) != length:
             faults.append(f"{where}: well barcode {barcode} has {len(barcode)} bases, not {length}")
     return faults
+
+
+def barcode_rows(path: Path) -> list[tuple[int, list[str]]]:
+    """Return each line of a barcode table that is not blank, as its line number and fields."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [(number, line.split()) for number, line in enumerate(lines, start=1) if line.strip()]
