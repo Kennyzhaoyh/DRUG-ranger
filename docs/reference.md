@@ -83,6 +83,12 @@ line, and blank lines are skipped. Every plate uses the same table.
 - A well barcode has only the bases `A`, `C`, `G` and `T`.
 - A well barcode is `barcode_length` bases long.
 
+When two well barcodes differ at only one base, the run prints a warning that names both wells
+and their barcodes, then carries on. A read from one of these wells with a sequencing error at
+that base matches the other well's barcode exactly. So reads can cross between the two wells,
+and no later step can tell. Their counts may each hold some reads from the other. Barcodes two
+or more bases apart get no warning.
+
 ### md5 file
 
 The output format of `md5sum`: one line per file, with the md5 sum, then the file name. The run

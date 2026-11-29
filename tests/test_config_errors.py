@@ -57,6 +57,18 @@ def test_a_duplicate_plate_label_fails_naming_the_label(tmp_path: Path) -> None:
     assert not (tmp_path / "out").exists()
 
 
+def test_two_barcodes_one_base_apart_warn_naming_both_wells(tmp_path: Path) -> None:
+    write_inputs(tmp_path, BARCODES + "W3\tACGTACGTAA\n")
+    config = write_run(tmp_path, {**CONFIG, "md5": "nowhere.txt"})
+
+    code, output = run(config)
+
+    assert code != 0
+    assert "W1 (ACGTACGTAC)" in output
+    assert "W3 (ACGTACGTAA)" in output
+    assert "W2" not in output
+
+
 def reference(**files: str) -> dict[str, object]:
     return {**CONFIG, "reference": files}
 
