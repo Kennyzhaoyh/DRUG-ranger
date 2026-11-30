@@ -4,7 +4,7 @@ site_name: DRUG-ranger
 site_url: https://kennyzhaoyh.github.io/DRUG-ranger/
 repo_url: https://github.com/Kennyzhaoyh/DRUG-ranger
 repo_name: Kennyzhaoyh/DRUG-ranger
-site_description: "A Python package for building DRUG-seq workflows."
+site_description: "From raw DRUG-seq FASTQ to a gene-by-well count matrix, with STARsolo"
 
 # The nav is EXPLICIT and lists only human-facing pages. Without it zensical builds the
 # navbar from the directory tree, which would put docs/adr/, docs/agents/ and

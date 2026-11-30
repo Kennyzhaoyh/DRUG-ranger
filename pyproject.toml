@@ -2,7 +2,7 @@
 
 [project]
 name = "DRUG-ranger"
-description = "A Python package for building DRUG-seq workflows."
+description = "From raw DRUG-seq FASTQ to a gene-by-well count matrix, with STARsolo"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.13"
