@@ -179,6 +179,8 @@ def check_barcode_table(path: Path, length: int, skip: int) -> tuple[list[str], 
     """
     if not path.is_file():
         return [f"barcodes not found: {path}"], []
+    if not barcode_rows(path):
+        return [f"barcodes {path} has no wells"], []
     faults = []
     wells, barcodes = set(), set()
     matched: dict[str, str] = {}

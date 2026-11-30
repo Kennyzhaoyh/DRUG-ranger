@@ -66,6 +66,7 @@ def reference(**files: str) -> dict[str, object]:
     ("barcodes", "config", "message"),
     [
         ("W1\tACGTACGTAC\tX\n", CONFIG, "line 1: expected 2 columns, found 3"),
+        ("\n", CONFIG, "barcodes.tsv has no wells"),
         (BARCODES + "W1\tGATCCTAGGA\n", CONFIG, "line 3: duplicate well label W1"),
         (BARCODES + "W3\tACGTACGTAC\n", CONFIG, "line 3: duplicate well barcode ACGTACGTAC"),
         ("W1\tACGTNCGTAC\n", CONFIG, "line 1: well barcode ACGTNCGTAC has a base"),
@@ -142,6 +143,7 @@ def reference(**files: str) -> dict[str, object]:
     ],
     ids=[
         "column count",
+        "empty barcode table",
         "duplicate well label",
         "duplicate barcode",
         "non-ACGT base",

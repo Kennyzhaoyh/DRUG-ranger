@@ -111,11 +111,13 @@ pixi run drug_ranger check-barcodes run1/config.yaml
 
 It reads the first 100,000 reads of read 1 for each plate. It prints the share of reads with
 `N` at bases 1, 2 and 3. Then, for each `barcode_skip` from 0 to 3, it prints the share of reads
-that would match a well, and marks the highest. When two shares tie, it marks the smaller skip.
-It also lists any well barcodes that each skip brings within one base of each other, or makes
-the same. It only reports: it writes no file and does not change the config.
+that would match a well. It marks the skip that skips the bases that are `N` in more than half
+the reads, counted from base 1. When no read starts with `N`, it marks skip 0. It also lists any
+well barcodes that each skip brings within one base of each other, or makes the same. It only
+reports: it writes no file and does not change the config.
 
-Set `barcode_skip` to the skip marked highest:
+The match shares only rise as the skip grows. So a slightly higher share at a larger skip is no
+reason to skip more bases. Set `barcode_skip` to the marked skip, here for `NN` at bases 1 and 2:
 
 ```yaml
 barcode_skip: 2
