@@ -103,13 +103,22 @@ Here plate A has no tail, and plate B takes the default of 10 bases.
 
 Sometimes the sequencer gives no base at the first positions of read 1, so every read 1 starts
 with `N` there. Then no read matches a well, and the plate QC table shows a valid barcode share
-of 0. To check, print the first reads of a read 1 file:
+of 0. To check before you run, give the config to `check-barcodes`:
 
 ```bash
-zcat fastq/A_R1.fastq.gz | head -n 8
+pixi run drug_ranger check-barcodes run1/config.yaml
 ```
 
-If each sequence starts with `NN`, set `barcode_skip` to the number of `N` bases:
+It reads the first 100,000 reads of read 1 for each plate. It prints the share of reads with
+`N` at bases 1, 2 and 3. Then, for each `barcode_skip` from 0 to 3, it prints the share of reads
+that would match a well. It marks the skip that skips the bases that are `N` in more than half
+the reads, counted from base 1. When no read starts with `N`, it marks skip 0. It also lists any
+well barcodes that each skip brings within one base of each other, or makes the same. It only
+reports: it writes no file and does not change the config.
+
+The match shares almost always rise as the skip grows. So a slightly higher share at a larger
+skip is no reason to skip more bases. Set `barcode_skip` to the marked skip, here for `NN` at
+bases 1 and 2:
 
 ```yaml
 barcode_skip: 2

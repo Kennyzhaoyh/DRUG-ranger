@@ -25,6 +25,11 @@ _Avoid_: index, cell barcode
 The two-column file that maps each well label to its well barcode.
 _Avoid_: whitelist, sample sheet
 
+**Barcode set**:
+The well barcodes a plate was made with, such as the old 96-well set or the new 384-well set.
+A barcode table writes one barcode set down.
+_Avoid_: barcode version, barcode kit
+
 **UMI**:
 The 10 random bases after the well barcode on read 1. Reads with the same well, gene and UMI
 come from one molecule.
@@ -43,6 +48,11 @@ aligned.
 The bases that the adaptase adds to the start of read 2 during library preparation. They are not
 transcript sequence. Some library methods add none, and then its length is 0.
 _Avoid_: low-complexity prefix
+
+**Library method**:
+The protocol a plate's library was built with. It sets whether read 2 starts with an adaptase
+tail. An old library method adds none; a current one does. It is separate from the barcode set.
+_Avoid_: old DRUG-seq, protocol version
 
 **Count matrix**:
 The table of molecule counts, after UMI deduplication, with genes as rows and wells as columns.

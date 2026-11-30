@@ -1,10 +1,15 @@
 # DRUG-ranger
 
-> **Replace this file.** This is the template's generic copy: it says how *any* Liu Lab repo
-> works, not what *this* one does. Run `/init`, then delete this line.
+DRUG-ranger turns the raw FASTQ files of a DRUG-seq run into a count matrix of genes by wells.
+Lab members who run DRUG-seq plates use it, locally or as one cluster batch job. `drug_ranger
+run` checks the config, then Snakemake runs one STARsolo job per plate and merges the plates.
+Distribution name **`DRUG-ranger`**, import name **`drug_ranger`**.
 
-One paragraph: what this package is for, who uses it, and the one thing that is easy to get
-wrong. Distribution name **`DRUG-ranger`**, import name **`drug_ranger`**.
+Three things are easy to get wrong. Read 2 goes first to STAR, because it holds the transcript,
+while read 1 carries the well barcode and the UMI. Two settings depend on the plates, not on the
+code: `barcode_skip` for `N` at the start of read 1, and `tail_length` per plate, which is 0
+for older library methods. A STAR index must be built with the GTF the run is given, or the
+counts take their genes from the wrong list.
 
 ## Restraint
 
@@ -40,7 +45,7 @@ src/drug_ranger/       the package — rename this directory first
 tests/            pytest, mirroring src/
 conftest.py       the suite budget, the timeout warning and the slow lane
 docs/             the published site; docs/adr/ and docs/agents/ are agent-facing
-skills/           repo-local agent skills; `python skills/install.py --help`
+skills/           agent skills, one for DRUG-ranger users' agents; `python skills/install.py --help`
 scripts/check.sh  the gate runner
 GLOSSARY.md       the glossary — the words this repo uses
 ```

@@ -18,6 +18,43 @@ drug_ranger run CONFIG [--cores N]
 The exit code is `0` when the run finishes, `1` on a config error or when another run is using
 the output folder, and Snakemake's exit code when a step fails.
 
+## Check the well barcodes
+
+```bash
+drug_ranger check-barcodes CONFIG [--reads N]
+```
+
+| Argument | Meaning | Default |
+| --- | --- | --- |
+| `CONFIG` | The path to the run config, the same file that `run` takes. | none |
+| `--reads` | The most reads to read from the start of each plate's read 1. | `100000` |
+
+The command checks the config as `run` does, and on a fault it exits with code `1` before it
+reads any FASTQ file. It works when the config has no `barcode_skip`. For each plate, in config
+order, it prints:
+
+- the share of reads with `N` at bases 1, 2 and 3 of read 1;
+- for each `barcode_skip` from 0 to 3 that is less than `barcode_length`, the share of reads
+  that match a well.
+
+A skip is marked `(skips the N bases)`. It is the number of bases at the start of read 1 that
+are `N` in more than half the reads, counted from base 1 and only within bases 1 to 3. So no
+leading `N` base marks skip 0, and `N` at bases 1 and 2 but not 3 marks skip 2. When that skip
+is not tested, or makes two well barcodes the same, no skip is marked.
+
+A well counts only if at least one read matches its barcode, past the skipped bases, exactly.
+A read matches a well when its well barcode, past the skipped bases, is that of such a well, or
+has one base that differs from it. An `N` counts as a base that differs. A read with an `N` that
+is one base from two such wells does not match. The share follows STAR's default rule for
+matching well barcodes, as an estimate from the reads that were read.
+
+The match shares almost always rise as the skip grows, because fewer bases are left to
+differ. So a slightly higher share at a larger skip is no reason to skip more bases.
+
+Then, under each skip, it lists the well barcodes that would be one base apart, and any that
+would be the same. A skip that makes two well barcodes the same gets no match share. The command
+writes no file, and its exit code is `0`.
+
 ## Config keys
 
 A relative path in the config is read from the folder that holds the config.
@@ -175,6 +212,7 @@ line, writes nothing and exits with code `1`. Each message names the entry that 
 | Both `fasta` and `index` | `reference: give fasta or index, not both` |
 | A reference file is missing | `reference fasta not found: <path>` |
 | The barcode table is missing | `barcodes not found: <path>` |
+| The barcode table has no wells | `barcodes <path> has no wells` |
 | A line has the wrong column count | `barcodes <path>, line 1: expected 2 columns, found 3` |
 | A well label appears twice | `barcodes <path>, line 3: duplicate well label W1` |
 | A well barcode appears twice | `barcodes <path>, line 3: duplicate well barcode ACGTACGTAC` |

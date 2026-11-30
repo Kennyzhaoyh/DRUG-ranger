@@ -6,12 +6,14 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
 from drug_ranger import __version__ as _package_version
+from drug_ranger import barcodes as _barcodes
 from drug_ranger import config as _config
+from drug_ranger.counts import read_barcode_table
 from drug_ranger.provenance import code_version
 
 #: What `[project.scripts]` registers. Typer builds the parser from the signatures below, so
@@ -33,15 +35,7 @@ def run(
     cores: Annotated[int, typer.Option(help="Most CPU cores to use at once.")] = 1,
 ) -> None:
     """Align and count every plate in CONFIG, and write the count matrix to its output folder."""
-    try:
-        settings, warnings = _config.load(config)
-    except _config.ConfigError as error:
-        for warning in error.warnings:
-            typer.echo(warning, err=True)
-        typer.echo(f"Config error in {config}:\n{error}", err=True)
-        raise typer.Exit(1) from None
-    for warning in warnings:
-        typer.echo(warning, err=True)
+    settings = load(config)
     output = Path(settings["output"])
     (output / "work").mkdir(parents=True, exist_ok=True)
     with (output / "work" / "run.lock").open("w") as lock:
@@ -55,6 +49,61 @@ def run(
             raise typer.Exit(1) from None
         code = start(config, settings, output, cores)
     raise typer.Exit(code)
+
+
+@app.command("check-barcodes")
+def check_barcodes(
+    config: Annotated[Path, typer.Argument(help="The run config, a YAML file.")],
+    reads: Annotated[
+        int, typer.Option(min=1, help="Most reads of read 1 to read per plate.")
+    ] = 100_000,
+) -> None:
+    """Print what each barcode_skip would give, from the first reads of each plate's read 1.
+
+    Per plate: the share of N at bases 1-3, and for each barcode_skip from 0 to 3 the share of
+    reads that match a well. Then the barcode table's faults and warnings under each skip. It
+    writes nothing.
+    """
+    settings = load(config)
+    length = settings["barcode_length"]
+    table = Path(settings["barcodes"])
+    wells = [barcode for _, barcode in read_barcode_table(table)]
+    # The table passed the config's check, so under another skip its only faults are wells
+    # that become the same.
+    checks = _barcodes.check_table(table, length)
+    for plate in settings["plates"]:
+        sample = _barcodes.first_reads(Path(plate["read1"]), reads)
+        typer.echo(f"Plate {plate['label']}, first {len(sample)} reads of read 1")
+        if not sample:
+            continue
+        for position in _barcodes.POSITIONS:
+            typer.echo(f"  N at base {position}: {_barcodes.n_share(sample, position):.1%}")
+        shares, marked = _barcodes.match_shares(sample, wells, length, checks)
+        for skip in checks:
+            if skip not in shares:
+                typer.echo(f"  barcode_skip {skip}: two wells have the same well barcode")
+                continue
+            mark = " (skips the N bases)" if skip == marked else ""
+            typer.echo(f"  barcode_skip {skip}: {shares[skip]:.1%} of reads match a well{mark}")
+    for skip, (faults, warnings) in checks.items():
+        if faults or warnings:
+            typer.echo(f"Barcode table with barcode_skip {skip}:")
+            for line in faults + warnings:
+                typer.echo(f"  {line}")
+
+
+def load(config: Path) -> dict[str, Any]:
+    """Return the config at `config`, after printing its warnings; exit 1 on a fault."""
+    try:
+        settings, warnings = _config.load(config)
+    except _config.ConfigError as error:
+        for warning in error.warnings:
+            typer.echo(warning, err=True)
+        typer.echo(f"Config error in {config}:\n{error}", err=True)
+        raise typer.Exit(1) from None
+    for warning in warnings:
+        typer.echo(warning, err=True)
+    return settings
 
 
 def start(config: Path, settings: dict[str, object], output: Path, cores: int) -> int:
