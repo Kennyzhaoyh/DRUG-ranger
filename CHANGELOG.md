@@ -32,7 +32,7 @@ The first release.
 - A QC table per well and per plate, and a record of the config and versions of each run.
 - A run that stopped resumes when the same command runs again. A second run on the same output
   folder is refused.
-- A tail length per plate, with 0 for older libraries that add no adaptase tail.
+- A tail length per plate, with 0 for older library methods that add no adaptase tail.
 - A warning when two well barcodes are one base apart.
 - `barcode_skip`, which skips the first bases of every well barcode when read 1 starts with `N`.
 - A guide to the install, config and cluster use, and a reference of every key and output file.
