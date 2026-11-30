@@ -13,7 +13,6 @@ import typer
 from drug_ranger import __version__ as _package_version
 from drug_ranger import barcodes as _barcodes
 from drug_ranger import config as _config
-from drug_ranger.counts import read_barcode_table
 from drug_ranger.provenance import code_version
 
 #: What `[project.scripts]` registers. Typer builds the parser from the signatures below, so
@@ -67,10 +66,9 @@ def check_barcodes(
     settings = load(config)
     length = settings["barcode_length"]
     table = Path(settings["barcodes"])
-    wells = [barcode for _, barcode in read_barcode_table(table)]
     # The table passed the config's check, so under another skip its only faults are wells
     # that become the same.
-    checks = _barcodes.check_table(table, length)
+    checks = _barcodes.check_skips(table, length)
     for plate in settings["plates"]:
         sample = _barcodes.first_reads(Path(plate["read1"]), reads)
         typer.echo(f"Plate {plate['label']}, first {len(sample)} reads of read 1")
@@ -78,7 +76,7 @@ def check_barcodes(
             continue
         for position in _barcodes.POSITIONS:
             typer.echo(f"  N at base {position}: {_barcodes.n_share(sample, position):.1%}")
-        shares, marked = _barcodes.match_shares(sample, wells, length, checks)
+        shares, marked = _barcodes.match_shares(sample, table, length, checks)
         for skip in checks:
             if skip not in shares:
                 typer.echo(f"  barcode_skip {skip}: two wells have the same well barcode")

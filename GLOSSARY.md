@@ -21,6 +21,12 @@ same set of well barcodes. When the sequencer gives no base at the first positio
 the run can skip that many bases at the start of every well barcode and match on the rest.
 _Avoid_: index, cell barcode
 
+**Matched barcode**:
+The part of a well barcode left once the run skips its first bases. Reads are matched to wells
+on this part, and STARsolo names each well by it. With no bases skipped, it is the whole well
+barcode.
+_Avoid_: trimmed barcode, cell barcode, CB
+
 **Barcode table**:
 The two-column file that maps each well label to its well barcode.
 _Avoid_: whitelist, sample sheet
