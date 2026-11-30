@@ -116,8 +116,9 @@ the reads, counted from base 1. When no read starts with `N`, it marks skip 0. I
 well barcodes that each skip brings within one base of each other, or makes the same. It only
 reports: it writes no file and does not change the config.
 
-The match shares only rise as the skip grows. So a slightly higher share at a larger skip is no
-reason to skip more bases. Set `barcode_skip` to the marked skip, here for `NN` at bases 1 and 2:
+The match shares almost always rise as the skip grows. So a slightly higher share at a larger
+skip is no reason to skip more bases. Set `barcode_skip` to the marked skip, here for `NN` at
+bases 1 and 2:
 
 ```yaml
 barcode_skip: 2

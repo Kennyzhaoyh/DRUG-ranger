@@ -48,8 +48,8 @@ has one base that differs from it. An `N` counts as a base that differs. A read 
 is one base from two such wells does not match. The share follows STAR's default rule for
 matching well barcodes, as an estimate from the reads that were read.
 
-The match shares only rise as the skip grows, because fewer bases are left to differ. So a
-slightly higher share at a larger skip is no reason to skip more bases.
+The match shares almost always rise as the skip grows, because fewer bases are left to
+differ. So a slightly higher share at a larger skip is no reason to skip more bases.
 
 Then, under each skip, it lists the well barcodes that would be one base apart, and any that
 would be the same. A skip that makes two well barcodes the same gets no match share. The command
