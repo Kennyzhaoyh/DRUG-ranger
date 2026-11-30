@@ -6,8 +6,7 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from drug_ranger.cli import app
-from runs import CONFIG, write_run
-from test_config_errors import BARCODES, write_inputs
+from runs import BARCODES, CONFIG, write_inputs, write_run
 
 #: W1 and W2 of `BARCODES`, with a 10-base UMI after each.
 UMI = "GGGGGCCCCC"
