@@ -1,6 +1,6 @@
 # DRUG-ranger
 
-A Python package for building DRUG-seq workflows.
+From raw DRUG-seq FASTQ to a gene-by-well count matrix, with STARsolo
 
 `drug_ranger run` takes each plate's FASTQ pair to one count matrix of genes by wells.
 
