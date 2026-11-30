@@ -15,6 +15,10 @@ sets one.
 ### Changed
 
 - The README is rewritten as the front page for people who use DRUG-ranger.
+- The home page of the docs site is rewritten for people who use DRUG-ranger, and the README
+  links to the site.
+- The command that installs the skill now runs through `pixi run`, because many machines have no
+  `python` command.
 - The repo description in `AGENTS.md` and the package description now say what DRUG-ranger does.
 
 ## [v2026.11.0] - 2026-11-29

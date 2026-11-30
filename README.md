@@ -2,6 +2,8 @@
 
 From raw DRUG-seq FASTQ to a gene-by-well count matrix, with STARsolo
 
+The user guide is on the website: <https://kennyzhaoyh.github.io/DRUG-ranger/>
+
 DRUG-seq measures gene activity in every well of a plate of cells with one sequencing run. A
 FASTQ file is the text file the sequencer writes for that run, with one read per record.
 DRUG-ranger gives each read to its well, finds where it lies in the genome, and counts the
@@ -96,13 +98,13 @@ The repo holds a `drug-ranger` skill, which teaches a coding agent to run DRUG-r
 To install it for your own agent in all your projects, run this from the clone:
 
 ```bash
-python skills/install.py --target claude --user
+pixi run python skills/install.py --target claude --user
 ```
 
 To install it in another project, give that project's folder as `--root`:
 
 ```bash
-python skills/install.py --target claude --root /path/to/your/project
+pixi run python skills/install.py --target claude --root /path/to/your/project
 ```
 
 `--target` also takes `agents`, `codex`, `gemini` and `all`. Add `--dry-run` to see what the
