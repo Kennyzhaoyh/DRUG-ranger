@@ -18,6 +18,33 @@ drug_ranger run CONFIG [--cores N]
 The exit code is `0` when the run finishes, `1` on a config error or when another run is using
 the output folder, and Snakemake's exit code when a step fails.
 
+## Check the well barcodes
+
+```bash
+drug_ranger check-barcodes CONFIG [--reads N]
+```
+
+| Argument | Meaning | Default |
+| --- | --- | --- |
+| `CONFIG` | The path to the run config, the same file that `run` takes. | none |
+| `--reads` | The most reads to read from the start of each plate's read 1. | `100000` |
+
+The command checks the config as `run` does, and on a fault it exits with code `1` before it
+reads any FASTQ file. It works when the config has no `barcode_skip`. For each plate, in config
+order, it prints:
+
+- the share of reads with `N` at bases 1, 2 and 3 of read 1;
+- for each `barcode_skip` from 0 to 3 that is less than `barcode_length`, the share of reads
+  that match a well, with the highest marked. When shares tie, the smallest skip is marked.
+
+A read matches a well when its well barcode, past the skipped bases, has at most one base that
+differs from that well's barcode. An `N` counts as a base that differs. This is how STAR
+matches well barcodes in the run.
+
+Then, under each skip, it lists the well barcodes that would be one base apart, and any that
+would be the same. A skip that makes two well barcodes the same gets no match share. The command
+writes no file, and its exit code is `0`.
+
 ## Config keys
 
 A relative path in the config is read from the folder that holds the config.
