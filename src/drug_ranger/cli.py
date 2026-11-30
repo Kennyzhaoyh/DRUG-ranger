@@ -13,6 +13,7 @@ import typer
 from drug_ranger import __version__ as _package_version
 from drug_ranger import barcodes as _barcodes
 from drug_ranger import config as _config
+from drug_ranger.counts import read_barcode_table
 from drug_ranger.provenance import code_version
 
 #: What `[project.scripts]` registers. Typer builds the parser from the signatures below, so
@@ -53,7 +54,9 @@ def run(
 @app.command("check-barcodes")
 def check_barcodes(
     config: Annotated[Path, typer.Argument(help="The run config, a YAML file.")],
-    reads: Annotated[int, typer.Option(help="Most reads of read 1 to read per plate.")] = 100_000,
+    reads: Annotated[
+        int, typer.Option(min=1, help="Most reads of read 1 to read per plate.")
+    ] = 100_000,
 ) -> None:
     """Print what each barcode_skip would give, from the first reads of each plate's read 1.
 
@@ -64,28 +67,23 @@ def check_barcodes(
     settings = load(config)
     length = settings["barcode_length"]
     table = Path(settings["barcodes"])
-    wells = [barcode for _, (_, barcode) in _config.barcode_rows(table)]
+    wells = [barcode for _, barcode in read_barcode_table(table)]
     # The table passed the config's check, so under another skip its only faults are wells
     # that become the same.
-    checks = {
-        skip: _config.check_barcode_table(table, length, skip) for skip in range(min(4, length))
-    }
-    usable = [skip for skip, (faults, _) in checks.items() if not faults]
+    checks = _barcodes.check_table(table, length)
     for plate in settings["plates"]:
         sample = _barcodes.first_reads(Path(plate["read1"]), reads)
         typer.echo(f"Plate {plate['label']}, first {len(sample)} reads of read 1")
         if not sample:
             continue
-        for base in (1, 2, 3):
-            typer.echo(f"  N at base {base}: {_barcodes.n_share(sample, base):.1%}")
-        shares = {skip: _barcodes.match_share(sample, wells, skip) for skip in usable}
-        # The fewest bases skipped among ties keeps the most barcode to tell wells apart.
-        best = max(shares, key=lambda skip: (shares[skip], -skip))
+        for position in _barcodes.POSITIONS:
+            typer.echo(f"  N at base {position}: {_barcodes.n_share(sample, position):.1%}")
+        shares, marked = _barcodes.match_shares(sample, wells, length, checks)
         for skip in checks:
             if skip not in shares:
                 typer.echo(f"  barcode_skip {skip}: two wells have the same well barcode")
                 continue
-            mark = " (highest)" if skip == best else ""
+            mark = " (skips the N bases)" if skip == marked else ""
             typer.echo(f"  barcode_skip {skip}: {shares[skip]:.1%} of reads match a well{mark}")
     for skip, (faults, warnings) in checks.items():
         if faults or warnings:

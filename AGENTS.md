@@ -6,9 +6,9 @@ run` checks the config, then Snakemake runs one STARsolo job per plate and merge
 Distribution name **`DRUG-ranger`**, import name **`drug_ranger`**.
 
 Three things are easy to get wrong. Read 2 goes first to STAR, because it holds the transcript,
-while read 1 carries the well barcode and the UMI. Two settings depend on the library, not on
-the code: `barcode_skip` for `N` at the start of read 1, and `tail_length` per plate, which is
-0 for older libraries. A STAR index must be built with the GTF the run is given, or the
+while read 1 carries the well barcode and the UMI. Two settings depend on the plates, not on the
+code: `barcode_skip` for `N` at the start of read 1, and `tail_length` per plate, which is 0
+for older library methods. A STAR index must be built with the GTF the run is given, or the
 counts take their genes from the wrong list.
 
 ## Restraint
@@ -45,7 +45,7 @@ src/drug_ranger/       the package — rename this directory first
 tests/            pytest, mirroring src/
 conftest.py       the suite budget, the timeout warning and the slow lane
 docs/             the published site; docs/adr/ and docs/agents/ are agent-facing
-skills/           repo-local agent skills; `python skills/install.py --help`
+skills/           agent skills, one for DRUG-ranger users' agents; `python skills/install.py --help`
 scripts/check.sh  the gate runner
 GLOSSARY.md       the glossary — the words this repo uses
 ```

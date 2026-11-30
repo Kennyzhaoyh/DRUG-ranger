@@ -6,10 +6,9 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from drug_ranger.cli import app
-from runs import CONFIG, write_run
-from test_config_errors import BARCODES, write_inputs
+from runs import BARCODES, CONFIG, write_inputs, write_run
 
-#: W1 and W2 of `BARCODES`, with a 10-base UMI after each.
+#: A 10-base UMI, for after the well barcode of each read 1.
 UMI = "GGGGGCCCCC"
 
 
@@ -23,14 +22,18 @@ def check(config: Path, *options: str) -> tuple[int, str]:
     return result.exit_code, result.output
 
 
-def test_shares_match_a_hand_count_and_skip_2_is_highest(tmp_path: Path) -> None:
-    write_inputs(tmp_path)
+def test_shares_match_a_hand_count_and_skip_2_is_marked(tmp_path: Path) -> None:
+    # W3 is one base from W2 past base 2. No read matches W4 exactly.
+    write_inputs(tmp_path, BARCODES + "W3\tAACATGCATC\nW4\tCCTTGGAACC\n")
     reads = fastq(
         "NN" + "GTACGTAC" + UMI,  # W1 past base 2
+        "NN" + "CATGCATG" + UMI,  # W2 past base 2
+        "NN" + "CATGCATC" + UMI,  # W3 past base 2
+        "NN" + "CATGCATN" + UMI,  # an N, one base off both W2 and W3
         "NN" + "CATCCATG" + UMI,  # W2, one base off at base 6
+        "NN" + "TTGGAACA" + UMI,  # W4, one base off at base 10
         "NN" + "GTAGGTCC" + UMI,  # W1, two bases off
-        "NN" + "CATNCAAG" + UMI,  # W2, an N and one base off
-        "NC" + "GTACGTAC" + UMI,  # W1 with N at base 1 alone
+        "NA" + "GTACGTAC" + UMI,  # W1 past base 2, one base off at base 2
     )
     (tmp_path / "A_R1.fastq.gz").write_bytes(gzip.compress(reads.encode()))
     config = write_run(tmp_path)
@@ -38,14 +41,31 @@ def test_shares_match_a_hand_count_and_skip_2_is_highest(tmp_path: Path) -> None
     code, output = check(config)
 
     assert code == 0
-    assert "Plate A, first 5 reads of read 1" in output
+    assert "Plate A, first 8 reads of read 1" in output
     assert "N at base 1: 100.0%" in output
-    assert "N at base 2: 80.0%" in output
+    assert "N at base 2: 87.5%" in output
     assert "N at base 3: 0.0%" in output
-    assert "barcode_skip 0: 20.0% of reads match a well\n" in output
-    assert "barcode_skip 1: 40.0% of reads match a well\n" in output
-    assert "barcode_skip 2: 60.0% of reads match a well (highest)\n" in output
-    assert "barcode_skip 3: 60.0% of reads match a well\n" in output
+    # No read matches a well exactly past base 1, so none matches at all.
+    assert "barcode_skip 0: 0.0% of reads match a well\n" in output
+    assert "barcode_skip 1: 0.0% of reads match a well\n" in output
+    assert "barcode_skip 2: 62.5% of reads match a well (skips the N bases)\n" in output
+    assert "barcode_skip 3: 62.5% of reads match a well\n" in output
+
+
+def test_reads_with_no_leading_n_mark_skip_0_over_a_higher_share(tmp_path: Path) -> None:
+    write_inputs(tmp_path)
+    reads = fastq(
+        "ACGTACGTAC" + UMI,  # W1
+        "GGGTACGTAC" + UMI,  # W1, two bases off, but one base off past base 1
+    )
+    (tmp_path / "A_R1.fastq.gz").write_bytes(gzip.compress(reads.encode()))
+    config = write_run(tmp_path)
+
+    code, output = check(config)
+
+    assert code == 0
+    assert "barcode_skip 0: 50.0% of reads match a well (skips the N bases)\n" in output
+    assert "barcode_skip 1: 100.0% of reads match a well\n" in output
 
 
 def test_reads_sets_how_many_records_are_read(tmp_path: Path) -> None:
