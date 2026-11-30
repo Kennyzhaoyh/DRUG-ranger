@@ -4,7 +4,7 @@
 import sys
 from pathlib import Path
 
-from drug_ranger import counts, md5
+from drug_ranger import barcodes, counts, md5
 
 PLATES = {plate["label"]: plate for plate in config["plates"]}
 REFERENCE = config["reference"]
@@ -44,9 +44,8 @@ rule whitelist:
     params:
         skip=SKIP,
     run:
-        wells = counts.read_barcode_table(Path(input[0]))
-        lines = "".join(f"{barcode[params.skip :]}\n" for _, barcode in wells)
-        Path(output[0]).write_text(lines)
+        wells = barcodes.read_table(Path(input[0]), params.skip)
+        Path(output[0]).write_text("".join(f"{well.matched}\n" for well in wells))
 
 
 # An existing STAR index when the config names one; otherwise one is built from the FASTA.

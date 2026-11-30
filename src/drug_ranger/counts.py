@@ -3,12 +3,7 @@
 import math
 from pathlib import Path
 
-from drug_ranger import config
-
-
-def read_barcode_table(path: Path) -> list[tuple[str, str]]:
-    """Return (well label, well barcode) pairs in table order."""
-    return [(well, barcode) for _, (well, barcode) in config.barcode_rows(path)]
+from drug_ranger.barcodes import read_table
 
 
 def genome_length(fasta: Path) -> int:
@@ -38,10 +33,10 @@ def write_count_matrix(
     """Write one gene-by-well matrix from each plate's STARsolo raw `Gene` folder.
 
     Columns are `<plate>_<well>`, by plate in the given order and then by barcode-table order.
-    A well with no reads is a column of zeros. STARsolo's barcodes lack each well barcode's
-    first `skip` bases.
+    A well with no reads is a column of zeros. STARsolo names each well by its matched barcode,
+    which leaves out the first `skip` bases of its well barcode.
     """
-    wells = read_barcode_table(barcode_table)
+    wells = read_table(barcode_table, skip)
     genes: list[str] = []
     columns: list[list[int]] = []
     for _, solo in plates:
@@ -55,8 +50,8 @@ def write_count_matrix(
         ][1:]
         for gene, barcode, count in entries:
             counts[barcodes[int(barcode) - 1]][int(gene) - 1] = int(count)
-        columns += [counts.get(barcode[skip:], [0] * len(genes)) for _, barcode in wells]
-    header = ["gene_id"] + [f"{label}_{well}" for label, _ in plates for well, _ in wells]
+        columns += [counts.get(well.matched, [0] * len(genes)) for well in wells]
+    header = ["gene_id"] + [f"{label}_{well.label}" for label, _ in plates for well in wells]
     rows = ["\t".join(header)]
     rows += [
         "\t".join([gene, *(str(column[i]) for column in columns)]) for i, gene in enumerate(genes)
@@ -85,7 +80,7 @@ def write_qc(
 
     The folder needs `CellReads.stats`, from `--soloCellReadStats Standard`, and `Summary.csv`.
     Wells are ordered as in the count matrix, and a well with no reads is a row of zeros. As in
-    the count matrix, STARsolo's barcodes lack each well barcode's first `skip` bases. Raises
+    the count matrix, STARsolo names each well by its matched barcode. Raises
     `ValueError` when `CellReads.stats` lacks a column the table needs.
     """
     well_rows = ["\t".join(["plate", "well", "well_barcode", *WELL_QC])]
@@ -97,10 +92,10 @@ def write_qc(
         if missing:
             raise ValueError(f"{stats} has no column {', '.join(missing)}")
         wells = {fields[0]: dict(zip(header, fields, strict=True)) for fields in lines}
-        for well, barcode in read_barcode_table(barcode_table):
-            found = wells.get(barcode[skip:])
+        for well in read_table(barcode_table, skip):
+            found = wells.get(well.matched)
             values = [found[column] if found else "0" for column in WELL_QC.values()]
-            well_rows.append("\t".join([label, well, barcode, *values]))
+            well_rows.append("\t".join([label, well.label, well.barcode, *values]))
         summary = dict(
             line.split(",", 1) for line in (solo / "Summary.csv").read_text().splitlines()
         )

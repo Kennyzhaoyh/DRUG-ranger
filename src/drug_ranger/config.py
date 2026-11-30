@@ -4,6 +4,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from drug_ranger import barcodes
+
 #: Read-layout lengths, in bases, and their defaults. `barcode_skip` is the bases at the start
 #: of each well barcode that are not matched.
 LENGTHS = {"barcode_length": 10, "umi_length": 10, "tail_length": 10, "barcode_skip": 0}
@@ -118,7 +120,7 @@ def check(settings: dict[str, Any]) -> tuple[list[str], list[str]]:
     if settings["md5"] and not Path(settings["md5"]).is_file():
         faults.append(f"md5 not found: {settings['md5']}")
     faults += check_reference(settings["reference"])
-    barcode_faults, warnings = check_barcode_table(
+    barcode_faults, warnings = barcodes.check_table(
         Path(settings["barcodes"]), settings["barcode_length"], settings["barcode_skip"]
     )
     return faults + barcode_faults, warnings
@@ -170,74 +172,3 @@ def check_annotation(gtf: Path, index: Path) -> list[str]:
     if genes != indexed:
         return [f"reference: gtf {gtf} has other genes than STAR index {index}"]
     return []
-
-
-def check_barcode_table(path: Path, length: int, skip: int) -> tuple[list[str], list[str]]:
-    """Return the faults of a barcode table, each naming its line, and its warnings.
-
-    Barcodes must differ in the part that is matched, past their first `skip` bases.
-    """
-    if not path.is_file():
-        return [f"barcodes not found: {path}"], []
-    if not barcode_rows(path):
-        return [f"barcodes {path} has no wells"], []
-    faults = []
-    wells, barcodes = set(), set()
-    matched: dict[str, str] = {}
-    usable = []
-    for number, fields in barcode_rows(path):
-        where = f"barcodes {path}, line {number}"
-        if len(fields) != 2:
-            faults.append(f"{where}: expected 2 columns, found {len(fields)}")
-            continue
-        well, barcode = fields
-        if well in wells:
-            faults.append(f"{where}: duplicate well label {well}")
-        if barcode in barcodes:
-            faults.append(f"{where}: duplicate well barcode {barcode}")
-        elif barcode[skip:] in matched:
-            faults.append(
-                f"{where}: wells {matched[barcode[skip:]]} and {well} have the same well barcode"
-                f" once its first {skip} bases are skipped"
-            )
-        matched.setdefault(barcode[skip:], well)
-        wells.add(well)
-        barcodes.add(barcode)
-        only_acgt = set(barcode) <= set("ACGT")
-        if not only_acgt:
-            faults.append(f"{where}: well barcode {barcode} has a base other than A, C, G or T")
-        if len(barcode) != length:
-            faults.append(f"{where}: well barcode {barcode} has {len(barcode)} bases, not {length}")
-        elif only_acgt:
-            usable.append((well, barcode))
-    return faults, warn_one_base_apart(usable, skip)
-
-
-def warn_one_base_apart(wells: list[tuple[str, str]], skip: int) -> list[str]:
-    """Return a warning for each pair of wells whose barcodes are one base apart past `skip`.
-
-    One-mismatch matching cannot tell which well a read with one sequencing error came from.
-    """
-    warnings = []
-    once = f" once their first {skip} bases are skipped" if skip else ""
-    seen: dict[str, tuple[str, str]] = {}
-    for well, barcode in wells:
-        part = barcode[skip:]
-        for position, base in enumerate(part):
-            for other in "ACGT".replace(base, ""):
-                near = part[:position] + other + part[position + 1 :]
-                if near in seen:
-                    near_well, near_barcode = seen[near]
-                    warnings.append(
-                        f"Warning: wells {near_well} ({near_barcode}) and {well} ({barcode}) have"
-                        f" well barcodes one base apart{once}, so one sequencing error turns one"
-                        " into the other and reads can cross between the two wells."
-                    )
-        seen.setdefault(part, (well, barcode))
-    return warnings
-
-
-def barcode_rows(path: Path) -> list[tuple[int, list[str]]]:
-    """Return each line of a barcode table that is not blank, as its line number and fields."""
-    lines = path.read_text(encoding="utf-8").splitlines()
-    return [(number, line.split()) for number, line in enumerate(lines, start=1) if line.strip()]
