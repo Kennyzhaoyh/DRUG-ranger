@@ -38,15 +38,16 @@ def run(
     output = Path(settings["output"])
     (output / "work").mkdir(parents=True, exist_ok=True)
     with (output / "work" / "run.lock").open("w") as lock:
-        # The system drops this lock when the process ends, however it ends, so a killed run
-        # leaves none behind. Holding it, no other run is live here, and Snakemake's own lock,
-        # which a kill does leave behind, is not needed.
+        # The system drops this lock once this process and Snakemake, which shares it, have
+        # both ended, however they end, so a killed run leaves none behind. Holding it, no
+        # other run is live here, and Snakemake's own lock, which a kill does leave behind, is
+        # not needed.
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             typer.echo(f"Another run is using the output folder {output}.", err=True)
             raise typer.Exit(1) from None
-        code = start(config, settings, output, cores)
+        code = start(config, settings, output, cores, lock.fileno())
     raise typer.Exit(code)
 
 
@@ -104,8 +105,11 @@ def load(config: Path) -> dict[str, Any]:
     return settings
 
 
-def start(config: Path, settings: dict[str, object], output: Path, cores: int) -> int:
-    """Record the run's provenance, run Snakemake in `output`, and return its exit code."""
+def start(config: Path, settings: dict[str, object], output: Path, cores: int, lock: int) -> int:
+    """Record the run's provenance, run Snakemake in `output`, and return its exit code.
+
+    Snakemake inherits the file descriptor `lock`, so it holds the run's lock too.
+    """
     resolved = output / "work" / "config.json"
     resolved.write_text(json.dumps(settings, indent=2), encoding="utf-8")
     # Under its own folder, so the copy cannot overwrite the config when both share a folder.
@@ -120,7 +124,7 @@ def start(config: Path, settings: dict[str, object], output: Path, cores: int) -
     command += ["--rerun-incomplete", "--nolock"]
     # Through `typer.echo`, so Snakemake's errors are part of this command's own output.
     with subprocess.Popen(
-        command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+        command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, pass_fds=(lock,)
     ) as snakemake:
         for line in snakemake.stdout or []:
             typer.echo(line, nl=False)
