@@ -68,6 +68,47 @@ def test_reads_with_no_leading_n_mark_skip_0_over_a_higher_share(tmp_path: Path)
     assert "barcode_skip 1: 100.0% of reads match a well\n" in output
 
 
+def test_a_read_with_an_n_one_base_from_two_wells_does_not_match(tmp_path: Path) -> None:
+    # W3 is one base from W1, and no read matches it exactly.
+    write_inputs(tmp_path, BARCODES + "W3\tACGTACGTAA\n")
+    reads = fastq(
+        "ACGTACGTAC" + UMI,  # W1
+        "ACGTACGTAN" + UMI,  # an N, one base off both W1 and W3
+    )
+    (tmp_path / "A_R1.fastq.gz").write_bytes(gzip.compress(reads.encode()))
+    config = write_run(tmp_path)
+
+    code, output = check(config)
+
+    assert code == 0
+    assert "barcode_skip 0: 50.0% of reads match a well (skips the N bases)\n" in output
+
+
+def test_a_read_one_base_from_two_wells_matches_only_when_its_qualities_pick_one(
+    tmp_path: Path,
+) -> None:
+    # W4 is two bases from W1, at bases 9 and 10.
+    write_inputs(tmp_path, BARCODES + "W4\tACGTACGTGG\n")
+    high, low = "I", "#"  # base qualities 40 and 2
+    records = [
+        ("ACGTACGTAC", high * 10),  # W1
+        ("ACGTACGTGG", high * 10),  # W4
+        ("ACGTACGTGC", high * 8 + low + high),  # one base off both, likely an error at base 9: W1
+        ("ACGTACGTGC", high * 10),  # one base off both, either base as likely an error: none
+    ]
+    reads = "".join(
+        f"@r{n}\n{barcode}{UMI}\n+\n{quality}{high * len(UMI)}\n"
+        for n, (barcode, quality) in enumerate(records)
+    )
+    (tmp_path / "A_R1.fastq.gz").write_bytes(gzip.compress(reads.encode()))
+    config = write_run(tmp_path)
+
+    code, output = check(config)
+
+    assert code == 0
+    assert "barcode_skip 0: 75.0% of reads match a well (skips the N bases)\n" in output
+
+
 def test_reads_sets_how_many_records_are_read(tmp_path: Path) -> None:
     write_inputs(tmp_path)
     plain = {**CONFIG["plates"][0], "read1": "A_R1.fastq", "read2": "A_R2.fastq"}

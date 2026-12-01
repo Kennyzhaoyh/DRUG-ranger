@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from typer.testing import CliRunner
 
 from drug_ranger.cli import app
@@ -137,13 +138,16 @@ def run(config: Path) -> None:
 
 
 def test_two_plates_run_to_the_expected_count_matrix(tmp_path: Path) -> None:
-    write_inputs(tmp_path, skip=2)
+    # A space in every path the config gives.
+    folder = tmp_path / "with space"
+    folder.mkdir()
+    write_inputs(folder, skip=2)
 
-    run(write_config(tmp_path, {"fasta": "genome.fa", "gtf": "genes.gtf"}, skip=2))
+    run(write_config(folder, {"fasta": "genome.fa", "gtf": "genes.gtf"}, skip=2))
 
-    assert (tmp_path / "out" / "counts.tsv").read_text() == EXPECTED
-    assert (tmp_path / "out" / "qc_wells.tsv").read_text() == EXPECTED_WELLS
-    assert (tmp_path / "out" / "qc_plates.tsv").read_text() == EXPECTED_PLATES
+    assert (folder / "out" / "counts.tsv").read_text() == EXPECTED
+    assert (folder / "out" / "qc_wells.tsv").read_text() == EXPECTED_WELLS
+    assert (folder / "out" / "qc_plates.tsv").read_text() == EXPECTED_PLATES
 
 
 def test_an_existing_index_is_reused_and_recorded(tmp_path: Path) -> None:
@@ -186,3 +190,16 @@ def test_a_changed_barcode_skip_reruns_the_alignment(tmp_path: Path) -> None:
     run(write_config(tmp_path, reference, skip=2))
 
     assert counts.read_text() == EXPECTED
+
+
+@pytest.mark.slow
+def test_a_changed_umi_length_reruns_the_alignment(tmp_path: Path) -> None:
+    write_inputs(tmp_path)
+    config = write_config(tmp_path, {"fasta": "genome.fa", "gtf": "genes.gtf"})
+    run(config)
+    settings = yaml.safe_load(config.read_text())
+    config.write_text(yaml.safe_dump({**settings, "umi_length": 8}, sort_keys=False))
+
+    run(config)
+
+    assert "--soloUMIlen 8" in (tmp_path / "out" / "work" / "plates" / "A" / "Log.out").read_text()
