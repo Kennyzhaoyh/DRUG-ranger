@@ -138,13 +138,16 @@ def run(config: Path) -> None:
 
 
 def test_two_plates_run_to_the_expected_count_matrix(tmp_path: Path) -> None:
-    write_inputs(tmp_path, skip=2)
+    # A space in every path the config gives.
+    folder = tmp_path / "with space"
+    folder.mkdir()
+    write_inputs(folder, skip=2)
 
-    run(write_config(tmp_path, {"fasta": "genome.fa", "gtf": "genes.gtf"}, skip=2))
+    run(write_config(folder, {"fasta": "genome.fa", "gtf": "genes.gtf"}, skip=2))
 
-    assert (tmp_path / "out" / "counts.tsv").read_text() == EXPECTED
-    assert (tmp_path / "out" / "qc_wells.tsv").read_text() == EXPECTED_WELLS
-    assert (tmp_path / "out" / "qc_plates.tsv").read_text() == EXPECTED_PLATES
+    assert (folder / "out" / "counts.tsv").read_text() == EXPECTED
+    assert (folder / "out" / "qc_wells.tsv").read_text() == EXPECTED_WELLS
+    assert (folder / "out" / "qc_plates.tsv").read_text() == EXPECTED_PLATES
 
 
 def test_an_existing_index_is_reused_and_recorded(tmp_path: Path) -> None:

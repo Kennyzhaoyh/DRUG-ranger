@@ -69,8 +69,8 @@ else:
         log:
             "work/logs/index.log",
         shell:
-            "mkdir -p {output} && STAR --runMode genomeGenerate --runThreadN {threads}"
-            " --genomeDir {output} --genomeFastaFiles {input.fasta} --sjdbGTFfile {input.gtf}"
+            "mkdir -p {output:q} && STAR --runMode genomeGenerate --runThreadN {threads}"
+            " --genomeDir {output:q} --genomeFastaFiles {input.fasta:q} --sjdbGTFfile {input.gtf:q}"
             " --genomeSAindexNbases {params.sa_bases} --outFileNamePrefix work/logs/index."
             " > {log} 2>&1"
 
@@ -104,10 +104,10 @@ rule starsolo:
     shell:
         # Read 2 is the cDNA read and goes first; read 1 carries the barcode and the UMI.
         # Read 1 runs on past the UMI, so `--soloBarcodeReadLength 0` skips its length check.
-        "mkdir -p {params.prefix} && STAR --runThreadN {threads} --genomeDir {input.index}"
-        " --readFilesIn {input.read2} {input.read1} {params.gzipped}"
+        "mkdir -p {params.prefix} && STAR --runThreadN {threads} --genomeDir {input.index:q}"
+        " --readFilesIn {input.read2:q} {input.read1:q} {params.gzipped}"
         " --clip5pNbases {params.tail}"
-        " --soloType CB_UMI_Simple --soloCBwhitelist {input.whitelist}"
+        " --soloType CB_UMI_Simple --soloCBwhitelist {input.whitelist:q}"
         " --soloCBstart {params.barcode_start} --soloCBlen {params.matched_length}"
         " --soloUMIstart {params.umi_start} --soloUMIlen {params.umi_length}"
         " --soloBarcodeReadLength 0 --soloFeatures Gene --soloStrand Forward"
