@@ -97,6 +97,7 @@ rule starsolo:
         barcode_start=SKIP + 1,
         matched_length=BARCODE - SKIP,
         umi_start=BARCODE + 1,
+        umi_length=UMI,
         tail=lambda wildcards: PLATES[wildcards.plate]["tail_length"],
     log:
         "work/logs/starsolo.{plate}.log",
@@ -108,7 +109,7 @@ rule starsolo:
         " --clip5pNbases {params.tail}"
         " --soloType CB_UMI_Simple --soloCBwhitelist {input.whitelist}"
         " --soloCBstart {params.barcode_start} --soloCBlen {params.matched_length}"
-        " --soloUMIstart {params.umi_start} --soloUMIlen {UMI}"
+        " --soloUMIstart {params.umi_start} --soloUMIlen {params.umi_length}"
         " --soloBarcodeReadLength 0 --soloFeatures Gene --soloStrand Forward"
         " --soloCellFilter None --soloCellReadStats Standard --outSAMtype None"
         " --outFileNamePrefix {params.prefix} > {log} 2>&1"

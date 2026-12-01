@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from typer.testing import CliRunner
 
 from drug_ranger.cli import app
@@ -186,3 +187,16 @@ def test_a_changed_barcode_skip_reruns_the_alignment(tmp_path: Path) -> None:
     run(write_config(tmp_path, reference, skip=2))
 
     assert counts.read_text() == EXPECTED
+
+
+@pytest.mark.slow
+def test_a_changed_umi_length_reruns_the_alignment(tmp_path: Path) -> None:
+    write_inputs(tmp_path)
+    config = write_config(tmp_path, {"fasta": "genome.fa", "gtf": "genes.gtf"})
+    run(config)
+    settings = yaml.safe_load(config.read_text())
+    config.write_text(yaml.safe_dump({**settings, "umi_length": 8}, sort_keys=False))
+
+    run(config)
+
+    assert "--soloUMIlen 8" in (tmp_path / "out" / "work" / "plates" / "A" / "Log.out").read_text()
