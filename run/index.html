@@ -1,0 +1,740 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="From raw DRUG-seq FASTQ to a gene-by-well count matrix, with STARsolo">
+      
+      
+      
+        <link rel="canonical" href="https://kennyzhaoyh.github.io/DRUG-ranger/run/">
+      
+      
+        <link rel="prev" href="./..">
+      
+      
+        <link rel="next" href="../reference/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.0.57">
+    
+    
+      
+        <title>Get a count matrix from raw FASTQ - DRUG-ranger</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.5da3a30f.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/diagrams.css">
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-label="Navigation"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#get-a-count-matrix-from-raw-fastq" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="DRUG-ranger" class="md-header__button md-logo" aria-label="DRUG-ranger" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer" aria-label="Navigation">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            DRUG-ranger
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Get a count matrix from raw FASTQ
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search" aria-label="Search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/Kennyzhaoyh/DRUG-ranger" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Kennyzhaoyh/DRUG-ranger
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="DRUG-ranger" class="md-nav__button md-logo" aria-label="DRUG-ranger" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    DRUG-ranger
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Kennyzhaoyh/DRUG-ranger" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Kennyzhaoyh/DRUG-ranger
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Run DRUG-ranger
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Run DRUG-ranger
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#install-drug-ranger" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Install DRUG-ranger
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#write-the-barcode-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Write the barcode table
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#write-the-config" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Write the config
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run it
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resume-a-stopped-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Resume a stopped run
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it-on-a-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run it on a cluster
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Config and output reference
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API reference
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#install-drug-ranger" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Install DRUG-ranger
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#write-the-barcode-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Write the barcode table
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#write-the-config" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Write the config
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run it
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resume-a-stopped-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Resume a stopped run
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-it-on-a-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Run it on a cluster
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+  
+  
+
+
+<h1 id="get-a-count-matrix-from-raw-fastq">Get a count matrix from raw FASTQ<a class="headerlink" href="#get-a-count-matrix-from-raw-fastq" title="Permanent link">&para;</a></h1>
+<p>This page takes one DRUG-seq run from the sequencer's FASTQ files to a count matrix of genes by
+wells. Every config key and every output file is listed in the
+<a href="../reference/">config and output reference</a>.</p>
+<h2 id="install-drug-ranger">Install DRUG-ranger<a class="headerlink" href="#install-drug-ranger" title="Permanent link">&para;</a></h2>
+<p>DRUG-ranger runs on macOS with Apple silicon and on 64-bit Linux. You need
+<a href="https://pixi.sh">Pixi</a>, which installs Python, Snakemake and STAR for you.</p>
+<ol>
+<li>
+<p>Clone the repo:</p>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/Kennyzhaoyh/DRUG-ranger.git
+<span class="nb">cd</span><span class="w"> </span>DRUG-ranger
+</code></pre></div>
+</li>
+<li>
+<p>Install the environment from the lock file:</p>
+<div class="highlight"><pre><span></span><code>pixi<span class="w"> </span>install<span class="w"> </span>--locked
+</code></pre></div>
+</li>
+<li>
+<p>Check that the command works:</p>
+<div class="highlight"><pre><span></span><code>pixi<span class="w"> </span>run<span class="w"> </span>drug_ranger<span class="w"> </span>version
+</code></pre></div>
+<p>The command prints the installed version.</p>
+</li>
+</ol>
+<p>Run every <code>drug_ranger</code> command below from the clone, through <code>pixi run</code>.</p>
+<h2 id="write-the-barcode-table">Write the barcode table<a class="headerlink" href="#write-the-barcode-table" title="Permanent link">&para;</a></h2>
+<p>The barcode table maps each well label to its well barcode. It has two columns split by tabs or
+spaces, and no header line:</p>
+<div class="highlight"><pre><span></span><code>A1  ACGTACGTAC
+A2  TGCATGCATG
+A3  GATCCTAGGA
+</code></pre></div>
+<p>Every plate in the run uses the same barcode table. Each well label and each well barcode must
+appear only once. A well barcode has only the bases <code>A</code>, <code>C</code>, <code>G</code> and <code>T</code>, and it is 10 bases
+long unless you set <code>barcode_length</code> in the config.</p>
+<h2 id="write-the-config">Write the config<a class="headerlink" href="#write-the-config" title="Permanent link">&para;</a></h2>
+<p>The config is a YAML file. This one names two plates, a barcode table, a genome to build the
+STAR index from, and the md5 file from the sequencing provider:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">output</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">results</span>
+<span class="nt">barcodes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">barcodes.tsv</span>
+<span class="nt">md5</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">md5.txt</span>
+<span class="nt">reference</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">fasta</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">genome.fa</span>
+<span class="w">  </span><span class="nt">gtf</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">genes.gtf</span>
+<span class="nt">plates</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">A</span>
+<span class="w">    </span><span class="nt">read1</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fastq/A_R1.fastq.gz</span>
+<span class="w">    </span><span class="nt">read2</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fastq/A_R2.fastq.gz</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">B</span>
+<span class="w">    </span><span class="nt">read1</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fastq/B_R1.fastq.gz</span>
+<span class="w">    </span><span class="nt">read2</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fastq/B_R2.fastq.gz</span>
+</code></pre></div>
+<p>DRUG-ranger reads a relative path from the folder that holds the config, not from the folder
+you run the command in.</p>
+<p>If you already have a STAR index, give <code>index</code> in place of <code>fasta</code>. The index must be one built
+with the GTF you give, because the count matrix takes its genes from the index. The run checks
+this, and stops if the two have different genes:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">reference</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">index</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">star_index</span>
+<span class="w">  </span><span class="nt">gtf</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">genes.gtf</span>
+</code></pre></div>
+<p>If your files came without an md5 file, leave out <code>md5</code>. The run then logs a warning and checks
+no file.</p>
+<p>Read 2 starts with an adaptase tail of 10 bases, which the run clips before it aligns read 2.
+Older library methods add no adaptase tail; for those, set <code>tail_length: 0</code>. To mix older and
+current plates in one run, set <code>tail_length</code> on each plate that differs from the rest:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">plates</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">A</span>
+<span class="w">    </span><span class="nt">read1</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fastq/A_R1.fastq.gz</span>
+<span class="w">    </span><span class="nt">read2</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fastq/A_R2.fastq.gz</span>
+<span class="w">    </span><span class="nt">tail_length</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">B</span>
+<span class="w">    </span><span class="nt">read1</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fastq/B_R1.fastq.gz</span>
+<span class="w">    </span><span class="nt">read2</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fastq/B_R2.fastq.gz</span>
+</code></pre></div>
+<p>Here plate A has no tail, and plate B takes the default of 10 bases.</p>
+<p>Sometimes the sequencer gives no base at the first positions of read 1, so every read 1 starts
+with <code>N</code> there. Then no read matches a well, and the plate QC table shows a valid barcode share
+of 0. To check before you run, give the config to <code>check-barcodes</code>:</p>
+<div class="highlight"><pre><span></span><code>pixi<span class="w"> </span>run<span class="w"> </span>drug_ranger<span class="w"> </span>check-barcodes<span class="w"> </span>run1/config.yaml
+</code></pre></div>
+<p>It reads the first 100,000 reads of read 1 for each plate. It prints the share of reads with
+<code>N</code> at bases 1, 2 and 3. Then, for each <code>barcode_skip</code> from 0 to 3, it prints the share of reads
+that would match a well. It marks the skip that skips the bases that are <code>N</code> in more than half
+the reads, counted from base 1. When no read starts with <code>N</code>, it marks skip 0. It also lists any
+well barcodes that each skip brings within one base of each other, or makes the same. It only
+reports: it writes no file and does not change the config.</p>
+<p>The match shares almost always rise as the skip grows. So a slightly higher share at a larger
+skip is no reason to skip more bases. Set <code>barcode_skip</code> to the marked skip, here for <code>NN</code> at
+bases 1 and 2:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">barcode_skip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+</code></pre></div>
+<p>The barcode table still holds whole barcodes. The run skips their first bases and matches wells
+on the rest.</p>
+<h2 id="run-it">Run it<a class="headerlink" href="#run-it" title="Permanent link">&para;</a></h2>
+<p>Give the config and the number of CPU cores to use:</p>
+<div class="highlight"><pre><span></span><code>pixi<span class="w"> </span>run<span class="w"> </span>drug_ranger<span class="w"> </span>run<span class="w"> </span>run1/config.yaml<span class="w"> </span>--cores<span class="w"> </span><span class="m">8</span>
+</code></pre></div>
+<p>The command first reads the config and checks it. If anything is wrong, it lists every fault,
+one per line, and stops before it writes anything. Next it checks the md5 sums, so a damaged
+download stops the run before any alignment. After that it aligns and counts each plate.</p>
+<p>When the run finishes, the count matrix is in <code>counts.tsv</code> in the output folder. The QC tables
+and a record of how the matrix was made are next to it.</p>
+<h2 id="resume-a-stopped-run">Resume a stopped run<a class="headerlink" href="#resume-a-stopped-run" title="Permanent link">&para;</a></h2>
+<p>To resume a run that stopped, run the same command again. Snakemake, the workflow engine that
+DRUG-ranger starts, reuses every step that finished and runs only the rest. This works even if
+the run was killed, for example by a cluster time limit. A step that was cut off part way runs
+again from its start.</p>
+<p>Only one run at a time can use an output folder. If you start a second run while the first is
+still going, the second stops at once and says that another run is using the folder.</p>
+<p>A run that built its own STAR index keeps it in <code>work/index</code> under the output folder. To use
+that index in a later run, give its path as <code>index</code> in the later run's config.</p>
+<h2 id="run-it-on-a-cluster">Run it on a cluster<a class="headerlink" href="#run-it-on-a-cluster" title="Permanent link">&para;</a></h2>
+<p>The whole run is one process, so you submit it as one ordinary batch job. DRUG-ranger needs no
+cluster setup of its own.</p>
+<ol>
+<li>
+<p>Clone the repo and run <code>pixi install --locked</code> on a machine that has internet access and the
+   same file system as the compute nodes. Compute nodes often have no internet access.</p>
+</li>
+<li>
+<p>Write a job script. This one is for Slurm. Other schedulers take the same three requests:
+   CPU cores, memory and time.</p>
+<div class="highlight"><pre><span></span><code><span class="ch">#!/bin/bash</span>
+<span class="c1">#SBATCH --job-name=drug-ranger</span>
+<span class="c1">#SBATCH --cpus-per-task=16</span>
+<span class="c1">#SBATCH --mem=64G</span>
+<span class="c1">#SBATCH --time=24:00:00</span>
+
+pixi<span class="w"> </span>run<span class="w"> </span>drug_ranger<span class="w"> </span>run<span class="w"> </span>run1/config.yaml<span class="w"> </span>--cores<span class="w"> </span><span class="s2">"</span><span class="nv">$SLURM_CPUS_PER_TASK</span><span class="s2">"</span>
+</code></pre></div>
+<p>Set the three requests to fit your run. STAR loads the whole genome index into memory, so
+ask for more memory than the index takes on disk.</p>
+</li>
+<li>
+<p>Submit the script from the clone:</p>
+<div class="highlight"><pre><span></span><code>sbatch<span class="w"> </span>run1.sbatch
+</code></pre></div>
+</li>
+</ol>
+<p>If a step fails, fix the cause and submit the same script again. The new job resumes the run.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":[],"search":"../assets/javascripts/workers/search.7d14d953.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.49251538.min.js"></script>
+      
+    
+  </body>
+</html>

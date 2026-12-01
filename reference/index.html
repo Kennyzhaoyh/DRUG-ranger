@@ -1,0 +1,1335 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="From raw DRUG-seq FASTQ to a gene-by-well count matrix, with STARsolo">
+      
+      
+      
+        <link rel="canonical" href="https://kennyzhaoyh.github.io/DRUG-ranger/reference/">
+      
+      
+        <link rel="prev" href="../run/">
+      
+      
+        <link rel="next" href="../api/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.0.57">
+    
+    
+      
+        <title>Config and output reference - DRUG-ranger</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.5da3a30f.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/diagrams.css">
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-label="Navigation"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#config-and-output-reference" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="DRUG-ranger" class="md-header__button md-logo" aria-label="DRUG-ranger" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer" aria-label="Navigation">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            DRUG-ranger
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Config and output reference
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search" aria-label="Search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/Kennyzhaoyh/DRUG-ranger" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Kennyzhaoyh/DRUG-ranger
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="DRUG-ranger" class="md-nav__button md-logo" aria-label="DRUG-ranger" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    DRUG-ranger
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Kennyzhaoyh/DRUG-ranger" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Kennyzhaoyh/DRUG-ranger
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Run DRUG-ranger
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Config and output reference
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Config and output reference
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-command" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The command
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#check-the-well-barcodes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Check the well barcodes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#config-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Config keys
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Config keys">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>reference</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>plates</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#read-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Read layout
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#input-file-formats" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Input file formats
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Input file formats">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#barcode-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Barcode table
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#md5-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        md5 file
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#output-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Output files
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Output files">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#countstsv" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>counts.tsv</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#qc_wellstsv" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>qc_wells.tsv</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#qc_platestsv" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>qc_plates.tsv</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#provenanceversionstsv" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>provenance/versions.tsv</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Errors
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API reference
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-command" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The command
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#check-the-well-barcodes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Check the well barcodes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#config-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Config keys
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Config keys">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>reference</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>plates</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#read-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Read layout
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#input-file-formats" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Input file formats
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Input file formats">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#barcode-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Barcode table
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#md5-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        md5 file
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#output-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Output files
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Output files">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#countstsv" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>counts.tsv</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#qc_wellstsv" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>qc_wells.tsv</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#qc_platestsv" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>qc_plates.tsv</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#provenanceversionstsv" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>provenance/versions.tsv</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Errors
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+  
+  
+
+
+<h1 id="config-and-output-reference">Config and output reference<a class="headerlink" href="#config-and-output-reference" title="Permanent link">&para;</a></h1>
+<p><code>drug_ranger run CONFIG --cores N</code> reads one YAML config and writes one output folder. This page
+lists every config key, the input file formats, every output file and the errors the command
+reports. <a href="../run/">Get a count matrix from raw FASTQ</a> shows the steps in order.</p>
+<h2 id="the-command">The command<a class="headerlink" href="#the-command" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>drug_ranger<span class="w"> </span>run<span class="w"> </span>CONFIG<span class="w"> </span><span class="o">[</span>--cores<span class="w"> </span>N<span class="o">]</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CONFIG</code></td>
+<td>The path to the run config, a YAML file.</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>--cores</code></td>
+<td>The most CPU cores to use at once.</td>
+<td><code>1</code></td>
+</tr>
+</tbody>
+</table>
+<p>The exit code is <code>0</code> when the run finishes, <code>1</code> on a config error or when another run is using
+the output folder, and Snakemake's exit code when a step fails.</p>
+<h2 id="check-the-well-barcodes">Check the well barcodes<a class="headerlink" href="#check-the-well-barcodes" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>drug_ranger<span class="w"> </span>check-barcodes<span class="w"> </span>CONFIG<span class="w"> </span><span class="o">[</span>--reads<span class="w"> </span>N<span class="o">]</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CONFIG</code></td>
+<td>The path to the run config, the same file that <code>run</code> takes.</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>--reads</code></td>
+<td>The most reads to read from the start of each plate's read 1.</td>
+<td><code>100000</code></td>
+</tr>
+</tbody>
+</table>
+<p>The command checks the config as <code>run</code> does, and on a fault it exits with code <code>1</code> before it
+reads any FASTQ file. It works when the config has no <code>barcode_skip</code>. For each plate, in config
+order, it prints:</p>
+<ul>
+<li>the share of reads with <code>N</code> at bases 1, 2 and 3 of read 1;</li>
+<li>for each <code>barcode_skip</code> from 0 to 3 that is less than <code>barcode_length</code>, the share of reads
+  that match a well.</li>
+</ul>
+<p>A skip is marked <code>(skips the N bases)</code>. It is the number of bases at the start of read 1 that
+are <code>N</code> in more than half the reads, counted from base 1 and only within bases 1 to 3. So no
+leading <code>N</code> base marks skip 0, and <code>N</code> at bases 1 and 2 but not 3 marks skip 2. When that skip
+is not tested, or makes two well barcodes the same, no skip is marked.</p>
+<p>A well counts only if at least one read matches its barcode, past the skipped bases, exactly.
+A read matches a well when its well barcode, past the skipped bases, is that of such a well, or
+has one base that differs from it. An <code>N</code> counts as a base that differs. A read with an <code>N</code> that
+fits two wells in the barcode table does not match. A read one base from two or more such wells
+matches the likeliest one, but only when it holds at least 97.5% of the total weight. Each
+well's weight is the number of reads that match it exactly, times the chance that the differing
+base is a sequencing error, from its base quality. The share follows STAR's default rule for
+matching well barcodes, as an estimate from the reads that were read.</p>
+<p>The match shares almost always rise as the skip grows, because fewer bases are left to
+differ. So a slightly higher share at a larger skip is no reason to skip more bases.</p>
+<p>Then, under each skip, it lists the well barcodes that would be one base apart, and any that
+would be the same. A skip that makes two well barcodes the same gets no match share. The command
+writes no file, and its exit code is <code>0</code>.</p>
+<h2 id="config-keys">Config keys<a class="headerlink" href="#config-keys" title="Permanent link">&para;</a></h2>
+<p>A relative path in the config is read from the folder that holds the config.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>output</code></td>
+<td>yes</td>
+<td>The output folder. The command makes it if it does not exist.</td>
+</tr>
+<tr>
+<td><code>barcodes</code></td>
+<td>yes</td>
+<td>The barcode table.</td>
+</tr>
+<tr>
+<td><code>reference</code></td>
+<td>yes</td>
+<td>The genome, as <code>gtf</code> and either <code>fasta</code> or <code>index</code>.</td>
+</tr>
+<tr>
+<td><code>plates</code></td>
+<td>yes</td>
+<td>The list of plates, in the order their wells appear in the count matrix.</td>
+</tr>
+<tr>
+<td><code>md5</code></td>
+<td>no</td>
+<td>The md5 file. Without it, the run logs a warning and checks no file.</td>
+</tr>
+<tr>
+<td><code>barcode_length</code></td>
+<td>no</td>
+<td>The length of the well barcode, in bases. The default is <code>10</code>.</td>
+</tr>
+<tr>
+<td><code>umi_length</code></td>
+<td>no</td>
+<td>The length of the UMI, in bases. The default is <code>10</code>.</td>
+</tr>
+<tr>
+<td><code>tail_length</code></td>
+<td>no</td>
+<td>The length of the adaptase tail, in bases. Use <code>0</code> when read 2 has no adaptase tail. A plate can set its own. The default is <code>10</code>.</td>
+</tr>
+<tr>
+<td><code>barcode_skip</code></td>
+<td>no</td>
+<td>The bases at the start of each well barcode that the run skips, in read 1 and in the barcode table. Set it when read 1 has <code>N</code> at its first bases. The default is <code>0</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="reference"><code>reference</code><a class="headerlink" href="#reference" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gtf</code></td>
+<td>The gene annotation, a GTF file. Always required.</td>
+</tr>
+<tr>
+<td><code>fasta</code></td>
+<td>The genome, an uncompressed FASTA file. The run builds a STAR index from it and the GTF.</td>
+</tr>
+<tr>
+<td><code>index</code></td>
+<td>An existing STAR index folder, built with the same GTF. The run checks that the two have the same genes, then uses the index as it is.</td>
+</tr>
+</tbody>
+</table>
+<p>Give exactly one of <code>fasta</code> and <code>index</code>.</p>
+<h3 id="plates"><code>plates</code><a class="headerlink" href="#plates" title="Permanent link">&para;</a></h3>
+<p>Each entry in <code>plates</code> has three required keys and one optional key:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>label</code></td>
+<td>The plate label, such as <code>A</code>. It is the first part of each well name. Each label must be unique.</td>
+</tr>
+<tr>
+<td><code>read1</code></td>
+<td>The read 1 FASTQ file of the plate.</td>
+</tr>
+<tr>
+<td><code>read2</code></td>
+<td>The read 2 FASTQ file of the plate.</td>
+</tr>
+<tr>
+<td><code>tail_length</code></td>
+<td>The length of the adaptase tail on this plate, in bases. It overrides the run's <code>tail_length</code> for this plate only.</td>
+</tr>
+</tbody>
+</table>
+<p>A FASTQ file may be gzipped. The two files of one plate must either both end in <code>.gz</code> or both
+be plain.</p>
+<h2 id="read-layout">Read layout<a class="headerlink" href="#read-layout" title="Permanent link">&para;</a></h2>
+<p>DRUG-ranger supports one read layout:</p>
+<ul>
+<li>Read 1 starts with the well barcode, then the UMI. The bases after the UMI are not used.</li>
+<li>When the sequencer gave no base at the first positions of read 1, <code>barcode_skip</code> skips that
+  many bases of each well barcode, and the run matches wells on the rest. The UMI still starts
+  right after the whole barcode.</li>
+<li>Read 2 starts with the adaptase tail. The run clips the tail and aligns the rest. A tail
+  length of <code>0</code> means read 2 has no adaptase tail, as in older libraries, and nothing is
+  clipped.</li>
+</ul>
+<p>STAR assigns a read to a well when its well barcode matches a barcode in the table with at most
+one mismatch. A read whose barcode matches no well is dropped. A read counts toward a gene only
+when read 2 lies in an exon of the gene, on the gene's strand. Reads with the same well, gene and UMI count as one
+molecule.</p>
+<h2 id="input-file-formats">Input file formats<a class="headerlink" href="#input-file-formats" title="Permanent link">&para;</a></h2>
+<h3 id="barcode-table">Barcode table<a class="headerlink" href="#barcode-table" title="Permanent link">&para;</a></h3>
+<p>Two columns split by tabs or spaces: the well label, then the well barcode. There is no header
+line, and blank lines are skipped. Every plate uses the same table.</p>
+<ul>
+<li>Each well label is unique.</li>
+<li>Each well barcode is unique.</li>
+<li>A well barcode has only the bases <code>A</code>, <code>C</code>, <code>G</code> and <code>T</code>.</li>
+<li>A well barcode is <code>barcode_length</code> bases long.</li>
+<li>With <code>barcode_skip</code>, the well barcodes are still unique once their first bases are skipped.</li>
+</ul>
+<p>When two well barcodes differ at only one base, past any skipped bases, the run prints a warning that names both wells
+and their barcodes, then carries on. A read from one of these wells with a sequencing error at
+that base matches the other well's barcode exactly. So reads can cross between the two wells,
+and no later step can tell. Their counts may each hold some reads from the other. Barcodes two
+or more bases apart get no warning.</p>
+<h3 id="md5-file">md5 file<a class="headerlink" href="#md5-file" title="Permanent link">&para;</a></h3>
+<p>The output format of <code>md5sum</code>: one line per file, with the md5 sum, then the file name. The run
+matches each FASTQ file to a line by its file name and ignores the folder part. A line for a
+file that is not in the config is ignored.</p>
+<h2 id="output-files">Output files<a class="headerlink" href="#output-files" title="Permanent link">&para;</a></h2>
+<p>All paths are under the <code>output</code> folder.</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>counts.tsv</code></td>
+<td>The count matrix.</td>
+</tr>
+<tr>
+<td><code>qc_wells.tsv</code></td>
+<td>The QC table with one row per well.</td>
+</tr>
+<tr>
+<td><code>qc_plates.tsv</code></td>
+<td>The QC table with one row per plate.</td>
+</tr>
+<tr>
+<td><code>provenance/config.yaml</code></td>
+<td>A copy of the config, as given.</td>
+</tr>
+<tr>
+<td><code>provenance/versions.tsv</code></td>
+<td>The versions of DRUG-ranger and STAR.</td>
+</tr>
+<tr>
+<td><code>work/</code></td>
+<td>The files between steps, such as the STAR output of each plate.</td>
+</tr>
+<tr>
+<td><code>work/index/</code></td>
+<td>The STAR index, when the run built one from <code>fasta</code>.</td>
+</tr>
+<tr>
+<td><code>work/logs/</code></td>
+<td>The log of each STAR step.</td>
+</tr>
+<tr>
+<td><code>work/run.lock</code></td>
+<td>The lock that keeps a second run out of the folder while a run is live.</td>
+</tr>
+<tr>
+<td><code>.snakemake/</code></td>
+<td>Snakemake's own records of the run.</td>
+</tr>
+</tbody>
+</table>
+<p>All tables are tab-separated, with a header line.</p>
+<h3 id="countstsv"><code>counts.tsv</code><a class="headerlink" href="#countstsv" title="Permanent link">&para;</a></h3>
+<p>The first column, <code>gene_id</code>, holds one gene ID per row for every gene in the annotation. Then
+comes one column per well, named <code>&lt;plate&gt;_&lt;well&gt;</code>, such as <code>A_G12</code>. The columns are in plate
+order from the config, then in barcode-table order. Each value is a number of molecules. A well
+with no reads is a column of zeros.</p>
+<h3 id="qc_wellstsv"><code>qc_wells.tsv</code><a class="headerlink" href="#qc_wellstsv" title="Permanent link">&para;</a></h3>
+<p>One row per well, in the same order as the count matrix columns. A well with no reads is a row
+of zeros.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>plate</code></td>
+<td>The plate label.</td>
+</tr>
+<tr>
+<td><code>well</code></td>
+<td>The well label.</td>
+</tr>
+<tr>
+<td><code>well_barcode</code></td>
+<td>The well barcode.</td>
+</tr>
+<tr>
+<td><code>reads</code></td>
+<td>The reads assigned to the well by their well barcode.</td>
+</tr>
+<tr>
+<td><code>uniquely_mapped</code></td>
+<td>The reads of the well that map to one place in the genome.</td>
+</tr>
+<tr>
+<td><code>assigned_to_genes</code></td>
+<td>The uniquely mapped reads that count toward a gene.</td>
+</tr>
+<tr>
+<td><code>molecules</code></td>
+<td>The molecules of the well, which is the sum of its count matrix column.</td>
+</tr>
+<tr>
+<td><code>genes_detected</code></td>
+<td>The genes with at least one molecule in the well.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="qc_platestsv"><code>qc_plates.tsv</code><a class="headerlink" href="#qc_platestsv" title="Permanent link">&para;</a></h3>
+<p>One row per plate, in config order.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>plate</code></td>
+<td>The plate label.</td>
+</tr>
+<tr>
+<td><code>reads</code></td>
+<td>All read pairs of the plate.</td>
+</tr>
+<tr>
+<td><code>valid_barcode_share</code></td>
+<td>The share of those reads with a valid well barcode, from 0 to 1.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="provenanceversionstsv"><code>provenance/versions.tsv</code><a class="headerlink" href="#provenanceversionstsv" title="Permanent link">&para;</a></h3>
+<p>Two rows with no header: <code>DRUG-ranger</code> and its version, then <code>STAR</code> and its version.</p>
+<p>When DRUG-ranger runs from a git clone, its version is the commit that ran, so it stays right
+after a <code>git pull</code>. It reads as <code>git describe</code> prints it: the full commit, after the newest tag
+once there is one, and <code>-dirty</code> at the end when a file of the clone was edited but not
+committed. Otherwise it is the installed version.</p>
+<h2 id="errors">Errors<a class="headerlink" href="#errors" title="Permanent link">&para;</a></h2>
+<p>The command checks the config before any step starts. On a fault it prints every fault, one per
+line, writes nothing and exits with code <code>1</code>. Each message names the entry that is wrong:</p>
+<table>
+<thead>
+<tr>
+<th>Fault</th>
+<th>Message</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two plates share a label</td>
+<td><code>duplicate plate label: B</code></td>
+</tr>
+<tr>
+<td>A FASTQ file is missing</td>
+<td><code>plate A: read2 not found: &lt;path&gt;</code></td>
+</tr>
+<tr>
+<td><code>gtf</code> is missing</td>
+<td><code>reference: gtf is missing</code></td>
+</tr>
+<tr>
+<td>Neither <code>fasta</code> nor <code>index</code></td>
+<td><code>reference: give fasta or index; neither is given</code></td>
+</tr>
+<tr>
+<td>Both <code>fasta</code> and <code>index</code></td>
+<td><code>reference: give fasta or index, not both</code></td>
+</tr>
+<tr>
+<td>A reference file is missing</td>
+<td><code>reference fasta not found: &lt;path&gt;</code></td>
+</tr>
+<tr>
+<td>The barcode table is missing</td>
+<td><code>barcodes not found: &lt;path&gt;</code></td>
+</tr>
+<tr>
+<td>The barcode table has no wells</td>
+<td><code>barcodes &lt;path&gt; has no wells</code></td>
+</tr>
+<tr>
+<td>A line has the wrong column count</td>
+<td><code>barcodes &lt;path&gt;, line 1: expected 2 columns, found 3</code></td>
+</tr>
+<tr>
+<td>A well label appears twice</td>
+<td><code>barcodes &lt;path&gt;, line 3: duplicate well label W1</code></td>
+</tr>
+<tr>
+<td>A well barcode appears twice</td>
+<td><code>barcodes &lt;path&gt;, line 3: duplicate well barcode ACGTACGTAC</code></td>
+</tr>
+<tr>
+<td>Two well barcodes are the same past the skipped bases</td>
+<td><code>barcodes &lt;path&gt;, line 3: wells W1 and W3 have the same well barcode once its first 2 bases are skipped</code></td>
+</tr>
+<tr>
+<td>A barcode has another base</td>
+<td><code>barcodes &lt;path&gt;, line 1: well barcode ACGTNCGTAC has a base other than A, C, G or T</code></td>
+</tr>
+<tr>
+<td>A barcode has the wrong length</td>
+<td><code>barcodes &lt;path&gt;, line 1: well barcode ACGTACG has 7 bases, not 10</code></td>
+</tr>
+<tr>
+<td>The config is empty</td>
+<td><code>the config is empty</code></td>
+</tr>
+<tr>
+<td>The config is a list or a single value</td>
+<td><code>the config is not a mapping of keys to values</code></td>
+</tr>
+<tr>
+<td>The config is not valid YAML</td>
+<td><code>the config is not valid YAML: &lt;details&gt;</code></td>
+</tr>
+<tr>
+<td>A required key is missing</td>
+<td><code>barcodes is missing</code></td>
+</tr>
+<tr>
+<td>A plate entry has no <code>label</code>, <code>read1</code> or <code>read2</code></td>
+<td><code>plate 1: read2 is missing</code></td>
+</tr>
+<tr>
+<td>A key is not one listed on this page</td>
+<td><code>unknown key: umi_lenght</code></td>
+</tr>
+<tr>
+<td><code>md5</code> is given with no value</td>
+<td><code>md5 is empty: give the md5 file, or leave out md5</code></td>
+</tr>
+<tr>
+<td>A length is not a whole number above 0</td>
+<td><code>umi_length must be a whole number above 0, not 0</code></td>
+</tr>
+<tr>
+<td><code>barcode_skip</code> is not less than <code>barcode_length</code></td>
+<td><code>barcode_skip must be less than barcode_length, 10, not 10</code></td>
+</tr>
+<tr>
+<td>A tail length is not a whole number of 0 or more</td>
+<td><code>plate A: tail_length must be a whole number of 0 or more, not -1</code></td>
+</tr>
+<tr>
+<td>The md5 file is missing</td>
+<td><code>md5 not found: &lt;path&gt;</code></td>
+</tr>
+<tr>
+<td>Only one FASTQ file of a plate is gzipped</td>
+<td><code>plate A: read1 and read2 must both be gzipped or both plain</code></td>
+</tr>
+<tr>
+<td>The GTF has other genes than the index</td>
+<td><code>reference: gtf &lt;path&gt; has other genes than STAR index &lt;path&gt;</code></td>
+</tr>
+<tr>
+<td>The index was built without a GTF</td>
+<td><code>STAR index &lt;path&gt; has no genes: build it with --sjdbGTFfile</code></td>
+</tr>
+</tbody>
+</table>
+<p>The md5 check is the first step, and no alignment starts until it passes. It fails, names the
+files and stops the run in two cases:</p>
+<table>
+<thead>
+<tr>
+<th>Fault</th>
+<th>Message</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A FASTQ file has no line in the md5 file</td>
+<td><code>no entry in the md5 file for: A_R2.fastq.gz</code></td>
+</tr>
+<tr>
+<td>A FASTQ file has a different md5 sum</td>
+<td><code>md5 sum does not match: A_R1.fastq.gz</code></td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":[],"search":"../assets/javascripts/workers/search.7d14d953.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.49251538.min.js"></script>
+      
+    
+  </body>
+</html>
