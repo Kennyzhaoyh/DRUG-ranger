@@ -45,7 +45,10 @@ is not tested, or makes two well barcodes the same, no skip is marked.
 A well counts only if at least one read matches its barcode, past the skipped bases, exactly.
 A read matches a well when its well barcode, past the skipped bases, is that of such a well, or
 has one base that differs from it. An `N` counts as a base that differs. A read with an `N` that
-is one base from two such wells does not match. The share follows STAR's default rule for
+fits two wells in the barcode table does not match. A read one base from two or more such wells
+matches the likeliest one, but only when it holds at least 97.5% of the total weight. Each
+well's weight is the number of reads that match it exactly, times the chance that the differing
+base is a sequencing error, from its base quality. The share follows STAR's default rule for
 matching well barcodes, as an estimate from the reads that were read.
 
 The match shares almost always rise as the skip grows, because fewer bases are left to

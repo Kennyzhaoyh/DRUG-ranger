@@ -11,6 +11,13 @@ from typing import NamedTuple
 POSITIONS = (1, 2, 3)
 
 
+class Read(NamedTuple):
+    """One record of a FASTQ file: its sequence and its base qualities."""
+
+    sequence: str
+    quality: str
+
+
 class Well(NamedTuple):
     """One line of a barcode table: the well label, its well barcode and its matched barcode."""
 
@@ -99,36 +106,59 @@ def table_rows(path: Path) -> list[tuple[int, list[str]]]:
     return [(number, line.split()) for number, line in enumerate(lines, start=1) if line.strip()]
 
 
-def first_reads(path: Path, most: int) -> list[str]:
-    """Return the sequences of the first `most` records of a FASTQ file, gzipped or plain."""
+def first_reads(path: Path, most: int) -> list[Read]:
+    """Return the first `most` records of a FASTQ file, gzipped or plain."""
     opener = gzip.open if path.name.endswith(".gz") else open
     with opener(path, "rt") as lines:
-        return [line.rstrip("\n") for line in islice(lines, 1, 4 * most, 4)]
+        records = zip(*[islice(lines, 4 * most)] * 4, strict=False)
+        return [
+            Read(sequence.rstrip("\n"), quality.rstrip("\n")) for _, sequence, _, quality in records
+        ]
 
 
-def n_share(reads: list[str], position: int) -> float:
+def n_share(reads: list[Read], position: int) -> float:
     """Return the share of `reads` with `N` at `position`, counted from 1."""
-    return sum(read[position - 1 : position] == "N" for read in reads) / len(reads)
+    return sum(read.sequence[position - 1 : position] == "N" for read in reads) / len(reads)
 
 
-def match_share(reads: list[str], matched: list[str], length: int, skip: int) -> float:
+def match_share(reads: list[Read], matched: list[str], length: int, skip: int) -> float:
     """Return the share of `reads` whose bases from `skip` to `length` match a well.
 
-    `matched` holds the wells' matched barcodes. As STAR's default `1MM_multi`: a well counts
-    only when a read matches it exactly. A read then matches when it is at most one base from
-    such a well, but not when it holds an `N` and is one base from two.
+    `matched` holds the wells' matched barcodes. The rules are STAR's default `1MM_multi`, with
+    the exact matches in `reads` standing in for those of the whole plate.
     """
-    parts = [read[skip:length] for read in reads]
-    exact = set(matched) & set(parts)
-    near: Counter[str] = Counter()
-    for part in exact:
-        for position, letter in enumerate(part):
-            others = "ACGTN".replace(letter, "")
-            near.update(part[:position] + other + part[position + 1 :] for other in others)
-    hits = [
-        part in exact or near[part] == 1 or (near[part] > 1 and "N" not in part) for part in parts
+    wells = set(matched)
+    parts = [(read.sequence[skip:length], read.quality[skip:length]) for read in reads]
+    exact = Counter(part for part, _ in parts if part in wells)
+    return sum(matches_a_well(*part, wells, exact) for part in parts) / len(reads)
+
+
+def matches_a_well(part: str, quality: str, wells: set[str], exact: Counter[str]) -> bool:
+    """Return whether STAR's `1MM_multi` matches `part`, with base qualities `quality`, to a well.
+
+    A read matches a well it equals. Otherwise it can match a well one base away, but only one
+    that some read equals. A read with one `N` matches when exactly one well fits it. A read one
+    base from several wells matches the likeliest, each well weighted by the reads that equal it
+    and by the error chance of the base that differs, when that weight is at least 0.975 of the
+    sum.
+    """
+    if part in wells:
+        return True
+    unknown = [position for position, letter in enumerate(part) if letter not in "ACGT"]
+    if len(unknown) > 1:
+        return False
+    if unknown:
+        at = unknown[0]
+        near = [well for b in "ACGT" if (well := part[:at] + b + part[at + 1 :]) in wells]
+        return len(near) == 1 and exact[near[0]] > 0
+    # STAR reads qualities as Phred+33 and caps them at 33.
+    weights = [
+        exact[well] * 10 ** (-min(ord(quality[position]) - 33, 33) / 10)
+        for position, letter in enumerate(part)
+        for b in "ACGT".replace(letter, "")
+        if (well := part[:position] + b + part[position + 1 :]) in wells
     ]
-    return sum(hits) / len(reads)
+    return sum(weights) > 0 and max(weights) >= 0.975 * sum(weights)
 
 
 def check_skips(table: Path, length: int) -> dict[int, tuple[list[str], list[str]]]:
@@ -142,7 +172,7 @@ def check_skips(table: Path, length: int) -> dict[int, tuple[list[str], list[str
 
 
 def match_shares(
-    reads: list[str],
+    reads: list[Read],
     table: Path,
     length: int,
     checks: dict[int, tuple[list[str], list[str]]],
